@@ -1,0 +1,30 @@
+{
+  "name": "robin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Robin — plataforma para aprender inglés diseñada para hispanohablantes",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @robin/api dev",
+    "dev:web": "pnpm --filter @robin/web dev",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @robin/database migrate",
+    "db:seed": "pnpm --filter @robin/database seed",
+    "db:studio": "pnpm --filter @robin/database studio",
+    "db:reset": "pnpm --filter @robin/database reset",
+    "generate": "pnpm --filter @robin/database generate",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "esbuild", "prisma"]
+  }
+}

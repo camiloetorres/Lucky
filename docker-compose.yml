@@ -1,0 +1,39 @@
+﻿services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: robin-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: robin
+      POSTGRES_PASSWORD: robin_dev
+      POSTGRES_DB: robin
+    ports:
+      # 55432 en el host: el 5432 lo ocupa el PostgreSQL 18 nativo de esta
+      # máquina y el 5433 el relay de WSL. Dentro del contenedor sigue en 5432.
+      - '55432:5432'
+    volumes:
+      - robin-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U robin -d robin']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: robin-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - robin-redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  robin-pgdata:
+  robin-redisdata:
+

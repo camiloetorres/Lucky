@@ -1,0 +1,904 @@
+// =============================================================================
+// Robin — schema de base de datos
+// Fuente de verdad del modelo de datos (ver ROBIN-CONTEXT.md).
+//
+// 9 módulos:
+//   1. Usuarios y auth
+//   2. Metas e intereses
+//   3. Onboarding y test de nivelación
+//   4. Contenido (curso → unidad → lección → ejercicio)
+//   5. Progreso, estrellas y XP
+//   6. Rachas y tareas diarias
+//   7. Tutor IA y conversaciones
+//   8. Suscripciones
+//   9. Notificaciones
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS
+// =============================================================================
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum SkillType {
+  GRAMMAR
+  VOCABULARY
+  LISTENING
+  SPEAKING
+  READING
+  WRITING
+}
+
+enum LessonType {
+  STANDARD
+  CONVERSATION // charla con el tutor IA
+  REVIEW // repaso espaciado (SM-2)
+  CHECKPOINT // examen de unidad
+}
+
+enum ExerciseType {
+  MULTIPLE_CHOICE
+  FILL_BLANK
+  MATCH_PAIRS
+  LISTEN_TYPE
+  SPEAK
+  TRANSLATE
+  ORDER_WORDS
+}
+
+/// Motivación del paso [1] del onboarding. Personaliza el copy de los
+/// recordatorios y el vocabulario de las primeras unidades.
+enum GoalReason {
+  WORK
+  TRAVEL
+  STUDY
+  MIGRATE
+  ENTERTAINMENT
+  FAMILY
+  OTHER
+}
+
+enum OnboardingStep {
+  STARTED
+  GOAL_SET
+  INTERESTS_SET
+  LEVEL_DECLARED
+  TEST_IN_PROGRESS
+  TEST_DONE
+  ACCOUNT_CREATED
+  TUTOR_SELECTED
+  NOTIFICATIONS_SET
+  COMPLETED
+}
+
+enum PlacementTestStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+  SKIPPED // el usuario se autodeclaró principiante → A1
+}
+
+enum ProgressStatus {
+  LOCKED
+  AVAILABLE
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  STRIPE
+  GOOGLE_PLAY
+  APPLE
+}
+
+enum NotificationChannel {
+  PUSH
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum DailyTaskType {
+  MINUTES_STUDIED
+  LESSONS_COMPLETED
+  XP_EARNED
+  CONVERSATION_TURNS
+  REVIEW_COMPLETED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+/// Taxonomía de errores del hispanohablante. Esta lista es el foso
+/// competitivo: se amplía con lo que se observe de usuarios reales.
+enum ErrorType {
+  FALSE_FRIEND // actually ≠ actualmente
+  MISSING_SUBJECT // "Is raining" → "It is raining"
+  HAVE_VS_BE // "I have 25 years" → "I am 25 years old"
+  AUX_DO_DOES_DID
+  EPENTHETIC_E // "espeak", "estudent"
+  ADJ_NOUN_ORDER // "house big" → "big house"
+  VERB_CONFUSION // make/do, say/tell
+  PREPOSITION // in/on/at
+  VERB_TENSE
+  PRONUNCIATION // fifteen vs fifty
+  ARTICLE
+  PLURAL
+  OTHER
+}
+
+// =============================================================================
+// 1. USUARIOS Y AUTH
+// =============================================================================
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  passwordHash String? // null si solo usa OAuth
+  name         String?
+  avatarUrl    String?
+  locale       String  @default("es")
+  timezone     String  @default("America/Bogota")
+
+  /// Nivel actual. Sale del test de nivelación y se actualiza con el progreso.
+  currentLevel   CefrLevel      @default(A1)
+  onboardingStep OnboardingStep @default(STARTED)
+
+  /// Tutor elegido en el paso [8] del onboarding.
+  selectedTutorId String?
+  selectedTutor   Tutor?  @relation(fields: [selectedTutorId], references: [id], onDelete: SetNull)
+
+  totalXp Int @default(0)
+
+  emailVerifiedAt DateTime?
+  lastActiveAt    DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  goal                UserGoal?
+  interests           UserInterest[]
+  oauthAccounts       OAuthAccount[]
+  refreshTokens       RefreshToken[]
+  placementTests      PlacementTest[]
+  onboardingSessions  OnboardingSession[]
+  unitProgress        UserUnitProgress[]
+  lessonProgress      UserLessonProgress[]
+  exerciseAttempts    UserExerciseAttempt[]
+  streak              Streak?
+  dailyTasks          DailyTask[]
+  conversations       Conversation[]
+  subscription        Subscription?
+  notificationPrefs   NotificationPreference?
+  notificationLogs    NotificationLog[]
+
+  @@index([selectedTutorId])
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String @id @default(cuid())
+  userId            String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String // "google" | "apple"
+  providerAccountId String
+
+  createdAt DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// =============================================================================
+// 2. METAS E INTERESES
+// =============================================================================
+
+model UserGoal {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Paso [1] del onboarding.
+  reason      GoalReason
+  reasonOther String?
+
+  /// Paso [2]: 5 / 10 / 15 / 30 min. Define el targetValue de los DailyTask
+  /// y la hora sugerida de recordatorio.
+  dailyMinutesGoal Int @default(10)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_goals")
+}
+
+model Interest {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  nameEs    String
+  nameEn    String
+  emoji     String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  users   UserInterest[]
+  lessons LessonInterest[]
+
+  @@map("interests")
+}
+
+/// Paso [3]: mínimo 3, máximo 8. Alimenta LessonInterest (qué lecciones
+/// priorizar) y el campo topic de las conversaciones con el tutor.
+model UserInterest {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interestId String
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  /// Orden en que los eligió; el primero es el interés principal y define
+  /// el tema de la primera lección.
+  rank      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([userId, interestId])
+  @@index([interestId])
+  @@map("user_interests")
+}
+
+// =============================================================================
+// 3. ONBOARDING Y TEST DE NIVELACIÓN
+// =============================================================================
+
+/// Sesión anónima del onboarding. Regla de oro: no se pide registro hasta
+/// después del test. Todo se guarda aquí (y en localStorage) bajo un
+/// sessionId anónimo, y se hace merge al crear la cuenta en el paso [7].
+model OnboardingSession {
+  id String @id @default(cuid())
+
+  /// Se rellena en el merge, cuando el usuario crea su cuenta.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  step OnboardingStep @default(STARTED)
+
+  // Buffer de los pasos [1]-[4] antes de que exista un User.
+  reason           GoalReason?
+  reasonOther      String?
+  dailyMinutesGoal Int?
+  interestIds      String[]      @default([])
+  /// Paso [4]: true si se autodeclaró principiante y saltó el test.
+  declaredBeginner Boolean?
+
+  locale    String  @default("es")
+  timezone  String?
+  userAgent String?
+
+  startedAt DateTime  @default(now())
+  mergedAt  DateTime?
+  updatedAt DateTime  @updatedAt
+  /// Las sesiones sin merge se purgan con un job.
+  expiresAt DateTime?
+
+  placementTests PlacementTest[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("onboarding_sessions")
+}
+
+/// Banco de preguntas del test adaptativo.
+/// `difficulty` = parámetro b del modelo de Rasch, rango -2.5 a +2.5.
+/// Composición objetivo: ~150 preguntas — 40% gramática, 30% vocabulario,
+/// 30% listening, distribuidas uniformemente en dificultad.
+model PlacementQuestion {
+  id String @id @default(cuid())
+  /// Clave estable para que el seed sea idempotente (ej. "gram-a1-01").
+  slug String @unique
+
+  skill      SkillType
+  difficulty Float
+  cefrHint   CefrLevel
+
+  prompt   String
+  audioUrl String?
+  /// [{ id: 'a', text: '...' }, ...]
+  options  Json
+  correctOption String
+  explanationEs String?
+
+  isActive Boolean @default(true)
+
+  /// Estadísticas de calibración: se recalcula `difficulty` con datos reales.
+  timesServed  Int   @default(0)
+  timesCorrect Int   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  answers PlacementAnswer[]
+
+  @@index([isActive, skill, difficulty])
+  @@map("placement_questions")
+}
+
+/// Un intento del test adaptativo (IRT / modelo de Rasch).
+/// Termina cuando SE < 0.35, o n = 18, o n ≥ 12 y SE < 0.45.
+model PlacementTest {
+  id String @id @default(cuid())
+
+  userId    String?
+  user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?
+  session   OnboardingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  status PlacementTestStatus @default(IN_PROGRESS)
+
+  /// θ: habilidad estimada. Empieza en 0.0.
+  theta         Float @default(0)
+  /// SE(θ): error estándar de la estimación.
+  standardError Float @default(99)
+  questionCount Int   @default(0)
+
+  /// Resultado final.
+  resultLevel CefrLevel?
+  /// Desglose por habilidad para la pantalla [6]: { GRAMMAR: 75, LISTENING: 40, ... }
+  breakdown   Json?
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  answers PlacementAnswer[]
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("placement_tests")
+}
+
+model PlacementAnswer {
+  id     String        @id @default(cuid())
+  testId String
+  test   PlacementTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  questionId String
+  question   PlacementQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  /// Orden dentro del test (1..18).
+  position       Int
+  selectedOption String?
+  isCorrect      Boolean
+  /// Se guarda en silencio: sin cronómetro visible, genera ansiedad.
+  responseMs     Int?
+
+  // Traza del algoritmo, para poder auditar y recalibrar.
+  thetaBefore Float
+  thetaAfter  Float
+  seAfter     Float
+
+  answeredAt DateTime @default(now())
+
+  @@unique([testId, questionId])
+  @@index([questionId])
+  @@map("placement_answers")
+}
+
+// =============================================================================
+// 4. CONTENIDO
+// =============================================================================
+
+model Course {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  descriptionEs String?
+  level         CefrLevel
+  sortOrder     Int       @default(0)
+  isPublished   Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  units Unit[]
+
+  @@index([level, isPublished])
+  @@map("courses")
+}
+
+model Unit {
+  id       String @id @default(cuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  slug          String
+  title         String
+  descriptionEs String?
+  colorHex      String  @default("#4ADE80")
+  sortOrder     Int     @default(0)
+  isPublished   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lessons  Lesson[]
+  progress UserUnitProgress[]
+
+  @@unique([courseId, slug])
+  @@map("units")
+}
+
+model Lesson {
+  id     String @id @default(cuid())
+  unitId String
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  slug             String
+  title            String
+  descriptionEs    String?
+  skill            SkillType
+  type             LessonType @default(STANDARD)
+  estimatedMinutes Int        @default(5)
+  xpReward         Int        @default(10)
+  sortOrder        Int        @default(0)
+  isPublished      Boolean    @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  exercises     Exercise[]
+  interests     LessonInterest[]
+  progress      UserLessonProgress[]
+  conversations Conversation[]
+
+  @@unique([unitId, slug])
+  @@index([skill, type])
+  @@map("lessons")
+}
+
+/// Qué lecciones priorizar según los intereses del usuario.
+model LessonInterest {
+  lessonId   String
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  interestId String
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  /// Peso del match, 0..1.
+  weight Float @default(1)
+
+  @@id([lessonId, interestId])
+  @@index([interestId])
+  @@map("lesson_interests")
+}
+
+model Exercise {
+  id       String @id @default(cuid())
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  type      ExerciseType
+  sortOrder Int          @default(0)
+
+  /// El enunciado va en español: la app es para hispanohablantes.
+  promptEs String
+  hintEs   String?
+  audioUrl String?
+
+  /// Payload según el tipo:
+  ///   MULTIPLE_CHOICE → { options: [{id,text}], correct: 'b' }
+  ///   MATCH_PAIRS     → { pairs: [['Hello','Hola'], ...] }
+  ///   FILL_BLANK      → { sentence: 'My name ___ Carlos.', answers: ['is'] }
+  ///   LISTEN_TYPE     → { answer: 'Good morning' }
+  ///   SPEAK           → { targetText: '...', minAccuracy: 0.7 }
+  content Json
+
+  explanationEs String?
+  xpReward      Int     @default(2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts UserExerciseAttempt[]
+
+  @@index([lessonId, sortOrder])
+  @@map("exercises")
+}
+
+// =============================================================================
+// 5. PROGRESO, ESTRELLAS Y XP
+// =============================================================================
+
+model UserUnitProgress {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unitId String
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  /// La ruta de aprendizaje desbloquea la unidad 1 (AVAILABLE) y deja
+  /// el resto LOCKED.
+  status ProgressStatus @default(LOCKED)
+  /// Orden dentro de la ruta personalizada del usuario (ver generación de
+  /// la ruta en flujo-onboarding.md).
+  pathOrder Int @default(0)
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, unitId])
+  @@index([userId, status])
+  @@map("user_unit_progress")
+}
+
+model UserLessonProgress {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  status ProgressStatus @default(LOCKED)
+  /// 0-3 estrellas. Nada de vidas ni corazones: suben el churn.
+  stars     Int   @default(0)
+  bestScore Float @default(0)
+  attempts  Int   @default(0)
+  xpEarned  Int   @default(0)
+
+  /// Prioridad dentro de la unidad; sube si hace match con UserInterest.
+  pathOrder Int @default(0)
+
+  // --- Repaso espaciado (SM-2) ---
+  /// Cuándo toca repasar esta lección.
+  reviewDueAt    DateTime?
+  /// Intervalo actual en días.
+  reviewInterval Int       @default(0)
+  /// Factor de facilidad SM-2, mínimo 1.3.
+  easeFactor     Float     @default(2.5)
+  /// Repeticiones consecutivas correctas.
+  repetitions    Int       @default(0)
+  lastQuality    Int?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+  @@index([userId, reviewDueAt])
+  @@map("user_lesson_progress")
+}
+
+model UserExerciseAttempt {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  isCorrect  Boolean
+  /// Lo que respondió, en crudo (texto, opción elegida, audio transcrito).
+  response   Json?
+  /// Para ejercicios SPEAK: precisión devuelta por Whisper, 0..1.
+  accuracy   Float?
+  audioUrl   String?
+  responseMs Int?
+
+  attemptedAt DateTime @default(now())
+
+  @@index([userId, exerciseId])
+  @@index([exerciseId, isCorrect])
+  @@map("user_exercise_attempts")
+}
+
+// =============================================================================
+// 6. RACHAS Y TAREAS DIARIAS
+// =============================================================================
+
+model Streak {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  currentStreak Int @default(0)
+  longestStreak Int @default(0)
+  /// Congeladores de racha: alternativa amable a las vidas de Duolingo.
+  freezesAvailable Int @default(2)
+  freezesUsed      Int @default(0)
+
+  /// Fecha local del usuario (no UTC) del último día con actividad.
+  lastActivityDate DateTime? @db.Date
+  updatedAt        DateTime  @updatedAt
+
+  @@map("streaks")
+}
+
+model DailyTask {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Día local del usuario.
+  date DateTime      @db.Date
+  type DailyTaskType
+
+  /// Se calcula a partir de UserGoal.dailyMinutesGoal.
+  targetValue  Int
+  currentValue Int     @default(0)
+  isCompleted  Boolean @default(false)
+  xpReward     Int     @default(10)
+
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, date, type])
+  @@index([userId, date])
+  @@map("daily_tasks")
+}
+
+// =============================================================================
+// 7. TUTOR IA Y CONVERSACIONES
+// =============================================================================
+
+model Tutor {
+  id     String @id @default(cuid())
+  slug   String @unique
+  name   String
+  gender String // "male" | "female" | "neutral"
+  accent String // "american" | "british" | "australian"
+
+  personaEs String
+  /// Prompt completo del tutor. El de Robin lleva las reglas base
+  /// (niveles de idioma, formato de correcciones, falsos amigos).
+  systemPrompt String
+
+  voiceProvider String  @default("elevenlabs")
+  voiceId       String
+  /// Muestra de 5 s que se reproduce en la pantalla de selección [8].
+  sampleAudioUrl String?
+
+  isPremiumOnly Boolean    @default(false)
+  /// Nivel mínimo para desbloquearlo (Ava es solo desde B1).
+  minLevel      CefrLevel?
+  sortOrder     Int        @default(0)
+  isActive      Boolean    @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  conversations Conversation[]
+
+  @@map("tutors")
+}
+
+model Conversation {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorId String
+  tutor   Tutor  @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  /// Si nace de una lección de tipo CONVERSATION.
+  lessonId String?
+  lesson   Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  /// Sale de los UserInterest del usuario.
+  topic String?
+  /// Nivel del usuario al momento de la charla (ajusta las reglas de idioma).
+  level CefrLevel
+
+  /// Resumen acumulado. Evita reenviar todo el historial al modelo en cada
+  /// turno: control de costo de tokens.
+  summary        String?
+  summaryUpToSeq Int     @default(0)
+
+  messageCount  Int   @default(0)
+  totalTokensIn Int   @default(0)
+  totalTokensOut Int  @default(0)
+  totalCostUsd  Float @default(0)
+
+  startedAt     DateTime  @default(now())
+  lastMessageAt DateTime?
+  endedAt       DateTime?
+
+  messages Message[]
+
+  @@index([userId, startedAt])
+  @@index([lessonId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  /// Posición en la conversación, para el resumen incremental.
+  seq  Int
+  role MessageRole
+
+  content String
+  /// Audio del usuario (speaking) o TTS del tutor.
+  audioUrl   String?
+  /// Transcripción de Whisper cuando el turno vino por voz.
+  transcript String?
+
+  tokensIn  Int   @default(0)
+  tokensOut Int   @default(0)
+  costUsd   Float @default(0)
+
+  createdAt DateTime @default(now())
+
+  corrections Correction[]
+
+  @@unique([conversationId, seq])
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+/// Correcciones que el tutor emite en el bloque <corrections> de su respuesta.
+/// La app las extrae y no las muestra en crudo. Alimentan la lista viva de
+/// errores del hispanohablante.
+model Correction {
+  id        String  @id @default(cuid())
+  messageId String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  original  String
+  corrected String
+  ruleEs    String
+  errorType ErrorType @default(OTHER)
+
+  createdAt DateTime @default(now())
+
+  @@index([messageId])
+  @@index([errorType])
+  @@map("corrections")
+}
+
+// =============================================================================
+// 8. SUSCRIPCIONES
+// =============================================================================
+
+model Subscription {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  plan   Plan               @default(FREE)
+  status SubscriptionStatus @default(ACTIVE)
+
+  provider   PaymentProvider?
+  /// Stripe subscription id o purchase token de Google Play.
+  externalId String?
+
+  priceUsd Float @default(5)
+
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean   @default(false)
+  canceledAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([status, currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+// =============================================================================
+// 9. NOTIFICACIONES
+// =============================================================================
+
+model NotificationPreference {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Hora local del recordatorio, 0-23. Prellenada según el compromiso
+  /// del paso [2].
+  reminderHour   Int     @default(19)
+  reminderMinute Int     @default(0)
+  timezone       String  @default("America/Bogota")
+
+  pushEnabled  Boolean @default(true)
+  emailEnabled Boolean @default(true)
+
+  /// WhatsApp desactivado por defecto: Meta cobra por mensaje y suspende
+  /// cuentas por opt-in ambiguo. Se ofrece solo a premium o desde el día 3.
+  whatsappEnabled  Boolean   @default(false)
+  whatsappPhone    String?
+  /// Sello del opt-in explícito y separado. Sin esto no se envía nada.
+  whatsappOptInAt  DateTime?
+  whatsappOptOutAt DateTime?
+
+  fcmToken String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notification_preferences")
+}
+
+model NotificationLog {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  channel  NotificationChannel
+  template String
+  payload  Json?
+
+  status            NotificationStatus @default(QUEUED)
+  providerMessageId String?
+  error             String?
+
+  /// Costo real del envío. WhatsApp se cobra por conversación iniciada.
+  costUsd Float @default(0)
+
+  scheduledFor DateTime?
+  sentAt       DateTime?
+  deliveredAt  DateTime?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status, scheduledFor])
+  @@map("notification_logs")
+}
