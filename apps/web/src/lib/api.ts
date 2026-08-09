@@ -428,7 +428,46 @@ export const api = {
         true,
       ),
   },
+  /** La clase del plan, conducida por el tutor. */
+  lesson: {
+    start: (itemId: string) =>
+      post<LessonStart>(`/study-plan/items/${itemId}/start`, {}, true),
+    send: (conversationId: string, content: string) =>
+      post<LessonTurn>(`/study-plan/lessons/${conversationId}/message`, { content }, true),
+    finish: (conversationId: string, markDone: boolean) =>
+      post<{ status: string }>(
+        `/study-plan/lessons/${conversationId}/finish`,
+        { markDone },
+        true,
+      ),
+  },
 };
+
+export interface LessonItem {
+  id: string;
+  weekNumber: number;
+  kind: string;
+  skill: string;
+  titleEs: string;
+  descriptionEs: string;
+  focusPoints: string[];
+  estimatedMinutes: number;
+  status: string;
+}
+
+export interface LessonStart {
+  conversationId: string;
+  /** true si la clase se quedó a medias y se retoma donde estaba. */
+  resumed: boolean;
+  item: LessonItem;
+  messages: Array<{ role: 'USER' | 'ASSISTANT'; content: string; seq: number }>;
+}
+
+export interface LessonTurn {
+  reply: string;
+  completed: boolean;
+  corrections: Correction[];
+}
 
 /**
  * El plan ya guardado. Tiene la misma forma que `PlanPreview` más el progreso,

@@ -122,6 +122,23 @@ El usuario nunca rellena un formulario para empezar. El flujo es:
 | `/entrar`   | Login para volver al día siguiente.                                   |
 | `/inicio`   | Pantalla principal: nivel, racha, examen, la semana en curso del plan.|
 | `/hablar`   | Conversación libre con el tutor, con las correcciones aparte.         |
+| `/clase/[itemId]` | Una clase del plan, conducida por el tutor.                     |
+
+## Las clases del plan las da el tutor
+
+No hay contenido sembrado para casi ningún nivel (`StudyPlanItem.lessonId` es
+null en la práctica), así que la clase la conduce el tutor a partir de los
+`focusPoints` que el plan ya fijó. `lessonPrompt()` cambia el modo de
+conducción según `kind`: una clase de vocabulario no se da como una de
+gramática.
+
+La clase se marca hecha **en el servidor** cuando el tutor emite
+`[CLASE_COMPLETA]`, no cuando lo pide el cliente: si al usuario se le cae la
+pestaña en el último turno, ya pagó la clase y tiene que contar. Salir a
+medias la deja `IN_PROGRESS` y se retoma donde estaba.
+
+Cuando exista contenido real, las clases con `lessonId` irán a un reproductor
+de lecciones y esto se queda para las que no lo tengan.
 
 El access token dura 15 minutos y el cliente lo renueva solo con el refresh
 token (`request()` reintenta una vez ante un 401). El refresh token se rota al
@@ -198,7 +215,8 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 - [ ] Contenido real de examen: cursos B1/B2 y ejercicios de las 4 partes de IELTS
 - [ ] Detallar el siguiente bloque de 4 semanas cuando el usuario lo alcance
 - [ ] Que completar una clase del plan sume XP y racha (hoy solo marca el ítem)
-- [ ] Reproductor de lecciones y ejercicios (bloqueado por falta de contenido)
+- [ ] Reproductor de lecciones y ejercicios (bloqueado por falta de contenido;
+      mientras tanto la clase la da el tutor)
 - [ ] Pantalla para cambiar de tutor (hoy se asigna el de la entrevista)
 - [ ] Ejercicios de las lecciones 2 y 3 de la unidad 1
 - [ ] Comprar dominio y verificar marca (SIC Colombia + USPTO)

@@ -351,13 +351,36 @@ export function extractCorrections(raw: string): {
 
     return {
       text,
-      corrections: parsed.filter(isCorrection),
+      corrections: dedupe(parsed.filter(isCorrection)),
     };
   } catch {
     // Un bloque mal formado no puede tumbar el turno: el usuario pierde las
     // correcciones de ese mensaje, no la conversación.
     return { text, corrections: [] };
   }
+}
+
+/**
+ * Quita correcciones repetidas dentro de un mismo turno.
+ *
+ * El prompt ya le pide al tutor que emita solo los errores del último mensaje,
+ * pero a veces reincide y devuelve también los de antes. Sin esto, el panel de
+ * correcciones se llena del mismo error una y otra vez.
+ */
+function dedupe(corrections: ParsedCorrection[]): ParsedCorrection[] {
+  const seen = new Set<string>();
+
+  return corrections.filter((c) => {
+    const key = `${normalize(c.original)}→${normalize(c.corrected)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** El tutor cita el error con puntuación y mayúsculas variables. */
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/[.,;:!?…]+$/g, '').trim();
 }
 
 function isCorrection(value: unknown): value is ParsedCorrection {

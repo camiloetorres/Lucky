@@ -13,6 +13,7 @@ import {
   type Correction,
   type Me,
 } from '../../lib/api';
+import { mergeCorrections } from '../../lib/corrections';
 
 /**
  * Conversación libre con el tutor. Es el diferenciador del producto: el tutor
@@ -77,9 +78,7 @@ export default function HablarPage() {
         setTurns((prev) => [...prev, { role: 'tutor', content: turn.reply }]);
         void voice.speak(turn.reply, 'en', me?.tutor?.accent);
 
-        if (turn.corrections.length > 0) {
-          setCorrections((prev) => [...turn.corrections, ...prev]);
-        }
+        setCorrections((prev) => mergeCorrections(prev, turn.corrections));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'El tutor no respondió');
       } finally {

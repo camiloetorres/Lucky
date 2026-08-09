@@ -9,7 +9,7 @@
  * (ver ClaudeService).
  */
 
-import type { CefrLevel, ExamTarget } from '@prisma/client';
+import type { CefrLevel, ExamTarget, StudyItemKind } from '@prisma/client';
 import {
   CANADA_TARGETS_ES,
   IELTS_GENERAL_PARTS,
@@ -228,6 +228,108 @@ CÓMO ENTRENAR
 }
 
 // =============================================================================
+// [5] CLASE DEL PLAN
+// =============================================================================
+
+/** Turnos de una clase. Con 15 minutos al día, más que esto no cabe. */
+export const LESSON_MAX_TURNS = 12;
+
+/**
+ * Cómo se conduce cada tipo de clase.
+ *
+ * Una clase de vocabulario no se da igual que una de gramática: si el tutor
+ * las trata todas igual, el plan entero se convierte en la misma charla con
+ * distinto título.
+ */
+const LESSON_STYLE: Record<StudyItemKind, string> = {
+  VOCABULARY: `Enseñas palabras y expresiones NUEVAS y haces que las use.
+- Presenta 5 o 6 expresiones como mucho, en contexto, nunca como lista suelta.
+- Después de cada una, pídele que haga una frase suya. Ahí es donde se fija.
+- Si te devuelve una traducción literal del español, señálalo: es el error que
+  más vocabulario "aprendido" echa a perder.`,
+
+  GRAMMAR: `Enseñas UNA regla y la practicas hasta que salga sola.
+- Explica la regla en español, en dos frases, comparándola con el español
+  cuando ayude ("en español dices X, en inglés no").
+- Luego 4 o 5 frases para que la produzca él. Nada de rellenar huecos: que
+  construya la frase entera.
+- Corrige en el momento, esta clase SÍ es para corregir.`,
+
+  SPEAKING: `Es una clase de producción oral: él habla, tú escuchas.
+- Tú hablas lo mínimo. Pregunta y cállate.
+- Empújalo a extender: si responde con una frase, pídele dos más.
+- Corrige al final de cada bloque, no en mitad de la frase.`,
+
+  LISTENING: `Trabajas la comprensión con lo que tienes: tu propio texto.
+- Di frases y pídele que te las repita o que responda a lo que oyó.
+- Usa a propósito los pares que confunden al hispanohablante.
+- Varía la velocidad: primero despacio, luego a ritmo natural.`,
+
+  READING: `Trabajas técnica de lectura sobre un texto corto que tú escribes.
+- Escribe un texto de 6 a 10 líneas del tipo que sale en el examen.
+- Haz preguntas del formato real, incluidas True / False / Not Given.
+- Enséñale a localizar la respuesta, no a traducir el texto entero.`,
+
+  WRITING: `Trabajas escritura: él escribe, tú corriges con criterio de examen.
+- Pon una tarea corta del formato real y su límite de palabras.
+- Corrige registro y estructura antes que la gramática fina.
+- Di en qué banda estaría y qué falta para subir medio punto.`,
+
+  EXAM_DRILL: `Enseñas cómo funciona el examen, no inglés.
+- La mayoría pierde puntos por no conocer el formato, no por no saber inglés.
+- Explica la mecánica, el tiempo por pregunta y los errores que penalizan.
+- Termina con un ejemplo aplicado.`,
+
+  MOCK_EXAM: `Es un simulacro: lo conduces como el examen real.
+- Nada de ayudas ni pistas durante la prueba.
+- Respeta los tiempos y dilos en voz alta.
+- Solo al final: banda estimada por destreza y qué falta para la meta.`,
+};
+
+export interface LessonContext {
+  kind: StudyItemKind;
+  titleEs: string;
+  titleEn: string | null;
+  descriptionEs: string;
+  focusPoints: string[];
+  minutes: number;
+  weekNumber: number;
+}
+
+/**
+ * Una clase del plan, conducida por el tutor.
+ *
+ * No hay contenido sembrado para la mayoría de niveles, así que la clase la da
+ * el tutor a partir de los puntos concretos que el plan ya fijó. Es más
+ * honesto que un reproductor de ejercicios vacío, y encaja con lo que
+ * diferencia a Robin: se aprende hablando.
+ */
+export function lessonPrompt(lesson: LessonContext): string {
+  return `MODO: CLASE DEL PLAN — semana ${lesson.weekNumber}
+
+LA CLASE DE HOY
+- Título: ${lesson.titleEs}${lesson.titleEn ? ` (${lesson.titleEn})` : ''}
+- Para qué le sirve: ${lesson.descriptionEs}
+- Duración: ${lesson.minutes} minutos. Es poco: no te enrolles.
+
+LO QUE HAY QUE CUBRIR (esto es el guion, no lo cambies)
+${lesson.focusPoints.map((point) => `- ${point}`).join('\n')}
+
+CÓMO SE DA ESTA CLASE
+${LESSON_STYLE[lesson.kind]}
+
+REGLAS DE LA CLASE
+- Arranca yendo al grano: una frase de qué vais a hacer y la primera actividad.
+  Nada de presentaciones largas, ya os conocéis.
+- Un punto del guion por turno. No los amontones.
+- El usuario tiene que producir en cada turno. Si solo lee lo que escribes,
+  no está aprendiendo nada.
+- Cuando hayas cubierto todos los puntos, cierra: dile en dos frases qué se
+  lleva de hoy y qué practicar. Termina con la marca literal [CLASE_COMPLETA]
+  en una línea aparte. La app la usa para marcar la clase como hecha.`;
+}
+
+// =============================================================================
 // COMPOSICIÓN
 // =============================================================================
 
@@ -240,6 +342,7 @@ export function composeSystemPrompt(tutorPrompt: string, modePrompt: string): st
 export const COMPLETION_MARKERS = {
   interview: '[ENTREVISTA_COMPLETA]',
   speaking: '[PRUEBA_COMPLETA]',
+  lesson: '[CLASE_COMPLETA]',
 } as const;
 
 /** Detecta y quita la marca: el usuario nunca debe verla. */

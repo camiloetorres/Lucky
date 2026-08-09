@@ -197,39 +197,47 @@ export default function InicioPage() {
             <p className="text-sm opacity-70">{themeFor(plan, currentWeek.weekNumber)}</p>
           )}
 
+          {/* La clase se abre pulsándola: la da el tutor. La casilla queda
+              aparte para marcarla a mano si la estudiaste por tu cuenta. */}
           {currentWeek.items.map((item) => {
             const done = item.status === 'DONE';
+            const started = item.status === 'IN_PROGRESS';
+
             return (
-              <label
+              <div
                 key={item.id}
-                className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
+                className={`flex gap-3 rounded-xl border p-4 transition ${
                   done
                     ? 'border-robin-500/40 bg-robin-50/50 dark:bg-white/5'
-                    : 'border-black/10 dark:border-white/15'
+                    : 'border-black/10 hover:border-robin-500 dark:border-white/15'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={done}
                   onChange={(event) => void toggleItem(item.id, event.target.checked)}
+                  aria-label={`Marcar "${item.titleEs}" como hecha`}
                   className="mt-1 h-5 w-5 shrink-0 accent-robin-500"
                 />
-                <span className="flex-1">
-                  <span
-                    className={`block font-semibold ${done ? 'line-through opacity-50' : ''}`}
-                  >
+
+                <Link href={`/clase/${item.id}`} className="flex-1 text-left">
+                  <span className={`block font-semibold ${done ? 'line-through opacity-50' : ''}`}>
                     {item.titleEs}
                   </span>
                   <span className="mt-0.5 block text-sm opacity-60">
                     {KIND_LABEL[item.kind] ?? item.kind} · {item.estimatedMinutes} min
+                    {started && ' · empezada'}
                   </span>
                   {!done && (
-                    <span className="mt-1 block text-sm opacity-70">
-                      {item.descriptionEs}
-                    </span>
+                    <>
+                      <span className="mt-1 block text-sm opacity-70">{item.descriptionEs}</span>
+                      <span className="mt-2 inline-block text-sm font-semibold text-robin-600">
+                        {started ? 'Retomar clase →' : 'Empezar clase →'}
+                      </span>
+                    </>
                   )}
-                </span>
-              </label>
+                </Link>
+              </div>
             );
           })}
 
