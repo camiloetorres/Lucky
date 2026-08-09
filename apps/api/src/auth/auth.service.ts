@@ -66,6 +66,10 @@ export class AuthService {
         ])
       : [null, null, await this.defaultTutorId()];
 
+    // Hacen falta las dos cosas: la casilla marcada y un número. Una sola no
+    // vale como consentimiento.
+    const whatsappOptIn = Boolean(dto.whatsappOptIn && dto.whatsappPhone);
+
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
     // El nivel final combina lo que reconoce por escrito con lo que logra
@@ -91,7 +95,21 @@ export class AuthService {
           // ramas de "y si no existe" por toda la app.
           streak: { create: {} },
           subscription: { create: { plan: Plan.FREE } },
-          notificationPrefs: { create: {} },
+          // WhatsApp solo se activa si el usuario marcó la casilla Y dejó un
+          // número. Meta suspende cuentas por opt-in ambiguo, así que el sello
+          // `whatsappOptInAt` es lo que prueba que fue explícito.
+          notificationPrefs: {
+            create: {
+              timezone: dto.timezone ?? session?.timezone ?? 'America/Bogota',
+              ...(whatsappOptIn
+                ? {
+                    whatsappEnabled: true,
+                    whatsappPhone: dto.whatsappPhone,
+                    whatsappOptInAt: new Date(),
+                  }
+                : {}),
+            },
+          },
         },
       });
 

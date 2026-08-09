@@ -12,6 +12,7 @@ import { ClaudeService } from '../conversations/claude.service';
 import { studyPlanPrompt } from '../conversations/prompts';
 import { cefrToBand, examLabel, planWeeks } from '../exam/ielts';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProgressService, lessonXp } from '../progress/progress.service';
 import { STUDY_PLAN_SCHEMA, type StudyPlanExtraction } from './study-plan.schema';
 
 /** Por debajo de esto, una habilidad se considera rezagada en el test. */
@@ -37,6 +38,7 @@ export class StudyPlanService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly claude: ClaudeService,
+    private readonly progress: ProgressService,
   ) {}
 
   /**
@@ -254,7 +256,10 @@ export class StudyPlanService {
     };
   }
 
-  /** Marca una clase del plan. El progreso del plan es distinto del XP. */
+  /**
+   * Marca una clase a mano, para quien la estudió por su cuenta y solo quiere
+   * apuntarlo. Suma XP y racha igual que hacerla con el tutor.
+   */
   async setItemStatus(userId: string, itemId: string, status: StudyItemStatus) {
     const item = await this.prisma.studyPlanItem.findUnique({
       where: { id: itemId },
@@ -265,13 +270,31 @@ export class StudyPlanService {
       throw new NotFoundException('Clase no encontrada');
     }
 
-    return this.prisma.studyPlanItem.update({
+    // `completedAt` no se borra al desmarcar: es el registro de que esta clase
+    // ya se completó una vez. Sin eso, marcar y desmarcar sería una forma de
+    // farmear XP indefinidamente.
+    const alreadyAwarded = item.completedAt !== null;
+
+    const updated = await this.prisma.studyPlanItem.update({
       where: { id: itemId },
       data: {
         status,
-        completedAt: status === StudyItemStatus.DONE ? new Date() : null,
+        ...(status === StudyItemStatus.DONE && !alreadyAwarded
+          ? { completedAt: new Date() }
+          : {}),
       },
     });
+
+    const progress =
+      status === StudyItemStatus.DONE && !alreadyAwarded
+        ? await this.progress.recordActivity({
+            userId,
+            xp: lessonXp(item.estimatedMinutes),
+            minutes: item.estimatedMinutes,
+          })
+        : null;
+
+    return { ...updated, progress };
   }
 
   // ---------------------------------------------------------------------------

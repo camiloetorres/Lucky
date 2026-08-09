@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { TutorAvatar } from '../../components/TutorAvatar';
 import {
   api,
   ApiError,
@@ -160,22 +161,33 @@ export default function InicioPage() {
 
       {/* Hablar es lo que de verdad sube la banda de speaking, y es lo único
           que funciona sin contenido sembrado. Va lo primero. */}
-      <Link
-        href="/hablar"
-        className="flex items-center gap-4 rounded-2xl bg-robin-500 px-6 py-5 text-white transition hover:bg-robin-600"
-      >
-        <span className="text-3xl" aria-hidden>
-          🎤
-        </span>
-        <span>
-          <span className="block text-lg font-semibold">
-            Hablar con {me.tutor?.name ?? 'tu tutor'}
+      <div className="flex flex-col gap-2">
+        <Link
+          href="/hablar"
+          className="flex items-center gap-4 rounded-2xl bg-robin-500 px-5 py-4 text-white transition hover:bg-robin-600"
+        >
+          {me.tutor && (
+            <TutorAvatar
+              avatarKey={me.tutor.avatarKey ?? 'default'}
+              name={me.tutor.name}
+              size={56}
+              className="shrink-0"
+            />
+          )}
+          <span>
+            <span className="block text-lg font-semibold">
+              Hablar con {me.tutor?.name ?? 'tu tutor'}
+            </span>
+            <span className="block text-sm opacity-80">
+              {me.dailyMinutesGoal} minutos de conversación, con correcciones
+            </span>
           </span>
-          <span className="block text-sm opacity-80">
-            {me.dailyMinutesGoal} minutos de conversación, con correcciones
-          </span>
-        </span>
-      </Link>
+        </Link>
+
+        <Link href="/tutores" className="self-end text-sm opacity-50 underline">
+          Cambiar de tutor o de acento
+        </Link>
+      </div>
 
       {plan && currentWeek ? (
         <section className="flex flex-col gap-3">

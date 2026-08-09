@@ -792,7 +792,15 @@ model Tutor {
   slug   String @unique
   name   String
   gender String // "male" | "female" | "neutral"
-  accent String // "american" | "british" | "australian"
+  /// "american" | "british" | "australian" | "south_african".
+  /// Decide el locale de la voz y el país que se le muestra al usuario.
+  accent String
+
+  /// Qué ilustración se le pinta. Va aparte del slug para poder cambiar el
+  /// dibujo de un tutor sin tocar su identidad ni sus conversaciones.
+  avatarKey String @default("default")
+  /// Foto real, cuando la haya. Si está, manda sobre la ilustración.
+  imageUrl  String?
 
   personaEs String
   /// Prompt completo del tutor. El de Robin lleva las reglas base

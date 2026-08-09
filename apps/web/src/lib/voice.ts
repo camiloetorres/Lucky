@@ -9,11 +9,13 @@
  * ElevenLabs y Whisper, se escribe otro provider y la UI no se toca.
  */
 
+export type Accent = 'american' | 'british' | 'australian' | 'south_african';
+
 export interface SpeakOptions {
   /** "en" para el tutor hablando inglés, "es" para la entrevista inicial. */
   lang: 'en' | 'es';
   /** Acento del tutor elegido. Se usa para escoger la voz del sistema. */
-  accent?: 'american' | 'british' | 'australian';
+  accent?: Accent;
   onEnd?: () => void;
 }
 
@@ -94,11 +96,17 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 // Provider del navegador
 // -----------------------------------------------------------------------------
 
-/** Locales por acento. El navegador elige la mejor voz disponible para cada uno. */
+/**
+ * Locales por acento. El navegador elige la mejor voz disponible para cada uno.
+ *
+ * en-ZA casi nunca está instalado en Windows, así que `pickVoice` cae a otra
+ * voz en inglés: se pierde el acento, no la clase. Con ElevenLabs se arregla.
+ */
 const ACCENT_LOCALE = {
   american: 'en-US',
   british: 'en-GB',
   australian: 'en-AU',
+  south_african: 'en-ZA',
 } as const;
 
 export class BrowserVoiceProvider implements VoiceProvider {

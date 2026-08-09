@@ -123,6 +123,26 @@ El usuario nunca rellena un formulario para empezar. El flujo es:
 | `/inicio`   | Pantalla principal: nivel, racha, examen, la semana en curso del plan.|
 | `/hablar`   | Conversación libre con el tutor, con las correcciones aparte.         |
 | `/clase/[itemId]` | Una clase del plan, conducida por el tutor.                     |
+| `/tutores`  | Elegir tutor: cara, acento y muestra de voz.                          |
+
+## Identidad
+
+El logo es una **guacamaya bandera** (*Ara macao*), la de la Amazonía
+colombiana, dibujada en SVG (`components/Guacamaya.tsx`). Sus colores —
+escarlata, amarillo y azul — son también los de la bandera de Colombia. No es
+una imagen: escala sin pixelarse y no depende de ningún servidor de assets.
+
+## Tutores
+
+Siete, con cuatro acentos: americano, británico, australiano y **sudafricano**
+(Thandi). El acento decide el locale de la voz (`ACCENT_LOCALE`) y la bandera
+que se muestra. `en-ZA` casi nunca está instalado en Windows, así que la voz
+cae a otra en inglés: se pierde el acento, no la clase.
+
+Los retratos son **ilustraciones vectoriales, no fotos**: una foto de una
+persona que no existe confunde sobre si el tutor es humano, y una de alguien
+real necesita derechos de imagen. `Tutor.imageUrl` sustituye la ilustración
+cuando haya arte definitivo; `Tutor.avatarKey` decide qué dibujo se pinta.
 
 ## Las clases del plan las da el tutor
 
@@ -162,9 +182,14 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
    θ → CEFR está en `flujo-onboarding.md`.
    *(Ver `docs/motor-nivelacion.md`: esos umbrales de SE no son alcanzables con
    Rasch y 18 preguntas. Hay una decisión pendiente al respecto.)*
-3. **WhatsApp desactivado por defecto.** Meta cobra por mensaje y suspende
-   cuentas por opt-in ambiguo. Ofrecerlo solo a premium o desde el día 3. El
-   schema guarda `whatsappOptInAt` y `costUsd` por mensaje.
+3. **WhatsApp: opt-in explícito y separado.** *(Revisada.)* Ahora se pide en el
+   registro, con casilla **desmarcada** y fuera de cualquier otra aceptación,
+   porque Meta suspende cuentas por opt-in ambiguo. Hacen falta las dos cosas
+   —casilla marcada y número válido— para sellar `whatsappOptInAt`; sin ese
+   sello `NotificationsService` no envía nada. Cada mensaje se registra en
+   `NotificationLog` con su `costUsd`: Meta cobra por conversación iniciada.
+   Sin credenciales de Meta los mensajes se encolan como QUEUED y se registran
+   en el log de la aplicación, pero no salen.
 4. **Nada de "vidas"/corazones agresivos al estilo Duolingo.** Suben el churn y
    chocan con una propuesta de valor basada en el tutor conversacional. Sí:
    rachas, XP, estrellas por lección, tareas diarias.
@@ -214,7 +239,13 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 - [x] Login, pantalla de inicio y conversación libre con el tutor
 - [ ] Contenido real de examen: cursos B1/B2 y ejercicios de las 4 partes de IELTS
 - [ ] Detallar el siguiente bloque de 4 semanas cuando el usuario lo alcance
-- [ ] Que completar una clase del plan sume XP y racha (hoy solo marca el ítem)
+- [x] Completar una clase suma XP y racha (`ProgressService`)
+- [x] Guacamaya, tutores con acento e imagen, WhatsApp en el registro
+- [ ] **Credenciales de WhatsApp Cloud API** y plantillas aprobadas en Meta:
+      sin eso los avisos se encolan pero no salen
+- [ ] Job diario que cree los `DailyTask` y dispare los recordatorios a los
+      usuarios que devuelve `findIdleUsers()`
+- [ ] `voiceId` de ElevenLabs, incluido `en-ZA` para Thandi
 - [ ] Reproductor de lecciones y ejercicios (bloqueado por falta de contenido;
       mientras tanto la clase la da el tutor)
 - [ ] Pantalla para cambiar de tutor (hoy se asigna el de la entrevista)

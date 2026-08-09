@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Guacamaya } from './Guacamaya';
 import type { PlanPreview, RegisterResult } from '../lib/api';
 
 interface Props {
@@ -21,9 +22,7 @@ export function PlanSavedCard({ result, plan, tutorName }: Props) {
   return (
     <section className="flex flex-col gap-5 rounded-2xl border-2 border-robin-500 bg-robin-50/50 p-6 dark:bg-white/5">
       <div className="text-center">
-        <span className="text-5xl" aria-hidden>
-          🐦
-        </span>
+        <Guacamaya size={72} className="mx-auto" />
         <h2 className="mt-2 text-2xl font-bold">{greeting}</h2>
         <p className="mt-1 opacity-70">
           {result.planSaved

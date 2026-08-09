@@ -26,11 +26,23 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
   const [password, setPassword] = useState('');
   const [name, setName] = useState(suggestedName ?? '');
   const [showPassword, setShowPassword] = useState(false);
+  const [wantsWhatsapp, setWantsWhatsapp] = useState(false);
+  const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const passwordTooShort = password.length > 0 && password.length < MIN_PASSWORD;
-  const canSubmit = email.includes('@') && password.length >= MIN_PASSWORD && !busy;
+
+  // Se normaliza aquí porque el usuario escribe con espacios y guiones y el
+  // servidor solo acepta el formato internacional compacto.
+  const normalizedPhone = phone.replace(/[\s().-]/g, '');
+  const phoneValid = /^\+[1-9]\d{7,14}$/.test(normalizedPhone);
+  const phoneInvalid = wantsWhatsapp && phone.length > 0 && !phoneValid;
+
+  // Marcar la casilla y no poner número no bloquea el registro: se guarda la
+  // cuenta sin WhatsApp y ya lo activará desde su perfil.
+  const canSubmit =
+    email.includes('@') && password.length >= MIN_PASSWORD && !phoneInvalid && !busy;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -45,6 +57,9 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
         password,
         name: name.trim() || undefined,
         sessionId,
+        ...(wantsWhatsapp && phoneValid
+          ? { whatsappPhone: normalizedPhone, whatsappOptIn: true }
+          : {}),
       });
       onSaved(result);
     } catch (err) {
@@ -98,6 +113,51 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
             className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
           />
         </label>
+
+        {/* WhatsApp va con casilla desmarcada y separada del resto del
+            formulario: Meta suspende cuentas por opt-in ambiguo, y meterlo
+            dentro de "acepto los términos" es exactamente eso. */}
+        <div className="rounded-xl border border-black/10 p-4 dark:border-white/15">
+          <label className="flex cursor-pointer gap-3">
+            <input
+              type="checkbox"
+              checked={wantsWhatsapp}
+              onChange={(event) => setWantsWhatsapp(event.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-robin-500"
+            />
+            <span>
+              <span className="block text-sm font-medium">
+                Avísame por WhatsApp
+              </span>
+              <span className="mt-0.5 block text-xs opacity-60">
+                Tu avance después de cada clase, y un recordatorio si llevas días
+                sin practicar. Nada más.
+              </span>
+            </span>
+          </label>
+
+          {wantsWhatsapp && (
+            <div className="mt-3">
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="+57 300 123 4567"
+                aria-label="Tu número de WhatsApp"
+                aria-describedby="phone-hint"
+                className="w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+              />
+              <span
+                id="phone-hint"
+                className={`mt-1 block text-xs ${phoneInvalid ? 'text-amber-600' : 'opacity-50'}`}
+              >
+                Con el indicativo del país. Puedes darte de baja cuando quieras.
+              </span>
+            </div>
+          )}
+        </div>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Una contraseña</span>

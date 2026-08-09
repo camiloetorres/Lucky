@@ -1,3 +1,4 @@
+import { Guacamaya } from '../components/Guacamaya';
 import { StartLinks } from '../components/StartLinks';
 
 /**
@@ -9,9 +10,7 @@ import { StartLinks } from '../components/StartLinks';
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-8 px-6 text-center">
-      <div className="text-6xl" aria-hidden>
-        🐦
-      </div>
+      <Guacamaya size={96} />
 
       <div className="space-y-3">
         <h1 className="text-5xl font-bold tracking-tight">Robin</h1>

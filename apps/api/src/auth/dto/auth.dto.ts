@@ -1,4 +1,12 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Escribe un correo válido' })
@@ -23,6 +31,24 @@ export class RegisterDto {
   @IsString()
   @MaxLength(64)
   timezone?: string;
+
+  /**
+   * Número de WhatsApp en formato internacional (+57...).
+   *
+   * Opcional a propósito: obligarlo hundiría el registro y Meta exige que el
+   * opt-in sea inequívoco. Sin `whatsappOptIn` no se sella nada.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(/^\+[1-9]\d{7,14}$/, {
+    message: 'Escribe el número con el indicativo del país, por ejemplo +573001234567',
+  })
+  whatsappPhone?: string;
+
+  /** La casilla que el usuario marcó. Es lo que sella el opt-in. */
+  @IsOptional()
+  @IsBoolean()
+  whatsappOptIn?: boolean;
 }
 
 export class LoginDto {

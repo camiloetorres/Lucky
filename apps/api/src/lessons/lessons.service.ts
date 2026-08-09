@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DailyTaskType, OnboardingStep, ProgressStatus, type User } from '@prisma/client';
+import { ProgressStatus, type User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProgressService } from '../progress/progress.service';
 import { nextReview, scoreToQuality, scoreToStars } from './sm2';
 
 export interface ExerciseResultDto {
@@ -13,7 +14,10 @@ export interface ExerciseResultDto {
 
 @Injectable()
 export class LessonsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly progress: ProgressService,
+  ) {}
 
   /** Contenido de la lección, sin las respuestas correctas. */
   async getLesson(user: User, lessonId: string) {
@@ -130,22 +134,16 @@ export class LessonsService {
           lastQuality: sm2.quality,
         },
       }),
-      this.prisma.user.update({
-        where: { id: user.id },
-        data: {
-          totalXp: { increment: xpEarned },
-          lastActiveAt: new Date(),
-          // La primera lección cierra el onboarding.
-          ...(user.onboardingStep !== OnboardingStep.COMPLETED
-            ? { onboardingStep: OnboardingStep.COMPLETED }
-            : {}),
-        },
-      }),
     ]);
 
-    const [streak] = await Promise.all([
-      this.touchStreak(user.id),
-      this.advanceDailyTasks(user.id, lesson.estimatedMinutes),
+    // XP, racha y tareas diarias son las mismas reglas que para una clase del
+    // plan, así que viven en ProgressService y no aquí.
+    const [progress] = await Promise.all([
+      this.progress.recordActivity({
+        userId: user.id,
+        xp: xpEarned,
+        minutes: lesson.estimatedMinutes,
+      }),
       this.unlockNext(user.id, lessonId, lesson.unitId),
     ]);
 
@@ -153,7 +151,9 @@ export class LessonsService {
       stars,
       score: Math.round(score * 100),
       xpEarned,
-      streak: streak.currentStreak,
+      streak: progress.streak,
+      totalXp: progress.totalXp,
+      streakExtended: progress.streakExtended,
       nextReviewAt: sm2.dueAt,
     };
   }
@@ -169,65 +169,6 @@ export class LessonsService {
   }
 
   // ---------------------------------------------------------------------------
-
-  /**
-   * Racha. Nada de vidas ni corazones: si el usuario estudió hoy, suma; si se
-   * saltó más de un día, vuelve a 1. Sin castigos agresivos.
-   */
-  private async touchStreak(userId: string) {
-    const streak = await this.prisma.streak.upsert({
-      where: { userId },
-      create: { userId, currentStreak: 1, longestStreak: 1, lastActivityDate: today() },
-      update: {},
-    });
-
-    const last = streak.lastActivityDate;
-    const todayDate = today();
-
-    if (last && sameDay(last, todayDate)) return streak;
-
-    const yesterday = new Date(todayDate);
-    yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-
-    const current = last && sameDay(last, yesterday) ? streak.currentStreak + 1 : 1;
-
-    return this.prisma.streak.update({
-      where: { userId },
-      data: {
-        currentStreak: current,
-        longestStreak: Math.max(current, streak.longestStreak),
-        lastActivityDate: todayDate,
-      },
-    });
-  }
-
-  private async advanceDailyTasks(userId: string, minutes: number) {
-    const date = today();
-
-    const tasks = await this.prisma.dailyTask.findMany({ where: { userId, date } });
-
-    await Promise.all(
-      tasks.map((task) => {
-        const delta =
-          task.type === DailyTaskType.MINUTES_STUDIED
-            ? minutes
-            : task.type === DailyTaskType.LESSONS_COMPLETED
-              ? 1
-              : 0;
-        if (delta === 0) return null;
-
-        const value = task.currentValue + delta;
-        return this.prisma.dailyTask.update({
-          where: { id: task.id },
-          data: {
-            currentValue: value,
-            isCompleted: value >= task.targetValue,
-            completedAt: value >= task.targetValue && !task.isCompleted ? new Date() : task.completedAt,
-          },
-        });
-      }),
-    );
-  }
 
   /** Abre la siguiente lección de la unidad, o la siguiente unidad si se acabó. */
   private async unlockNext(userId: string, lessonId: string, unitId: string) {
@@ -282,13 +223,4 @@ export class LessonsService {
       });
     }
   }
-}
-
-function today(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
-function sameDay(a: Date, b: Date): boolean {
-  return a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10);
 }

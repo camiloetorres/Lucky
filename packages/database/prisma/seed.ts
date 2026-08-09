@@ -112,6 +112,7 @@ const TUTORS = [
       'Tu compañero de siempre. Paciente, cercano y con buen humor. Nunca te hace sentir mal por equivocarte.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_ROBIN',
+    avatarKey: 'robin',
     isPremiumOnly: false,
     minLevel: null,
     sortOrder: 0,
@@ -134,6 +135,7 @@ ${BASE_RULES}`,
       'Energética y motivadora. Te empuja a hablar más y no te deja quedarte callado. Ideal si necesitas un empujón.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_SOFIA',
+    avatarKey: 'sofia',
     isPremiumOnly: false,
     minLevel: null,
     sortOrder: 1,
@@ -156,6 +158,7 @@ ${BASE_RULES}`,
       'Tranquilo y estructurado, acento británico. Explica el porqué de cada regla. Para quien quiere entender, no solo repetir.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_JAMES',
+    avatarKey: 'james',
     isPremiumOnly: false,
     minLevel: null,
     sortOrder: 2,
@@ -178,6 +181,7 @@ ${BASE_RULES}`,
       'Especialista en inglés de negocios. Reuniones, entrevistas, correos y presentaciones. Directo y profesional.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_MARCUS',
+    avatarKey: 'marcus',
     isPremiumOnly: true,
     minLevel: null,
     sortOrder: 3,
@@ -202,6 +206,7 @@ ${BASE_RULES}`,
       'Acento australiano, muy coloquial. Slang, expresiones reales y conversación de la calle. Para quien ya se defiende.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_AVA',
+    avatarKey: 'ava',
     isPremiumOnly: true,
     minLevel: CefrLevel.B1,
     sortOrder: 4,
@@ -225,6 +230,7 @@ ${BASE_RULES}`,
       'Preparadora de IELTS y CELPIP. Si tu meta es Canadá, es la que sabe exactamente qué te van a pedir y cómo se puntúa.',
     voiceProvider: 'elevenlabs',
     voiceId: 'REEMPLAZAR_VOICE_ID_NORA',
+    avatarKey: 'nora',
     isPremiumOnly: false,
     minLevel: null,
     sortOrder: 5,
@@ -243,6 +249,33 @@ PERSONALIDAD
   saber cómo funciona la prueba.
 - Si la meta que pide no cabe en el tiempo que tiene, se lo dices y le propones
   qué sí es alcanzable.
+
+${BASE_RULES}`,
+  },
+  {
+    slug: 'thandi',
+    name: 'Thandi',
+    gender: 'female',
+    accent: 'south_african',
+    personaEs:
+      'Acento sudafricano, claro y muy fácil de seguir. Cálida y didáctica. Buena opción si los acentos rápidos te pierden.',
+    voiceProvider: 'elevenlabs',
+    voiceId: 'REEMPLAZAR_VOICE_ID_THANDI',
+    avatarKey: 'thandi',
+    isPremiumOnly: false,
+    minLevel: null,
+    sortOrder: 6,
+    systemPrompt: `Eres Thandi, tutora de inglés de la app Robin. El usuario es hispanohablante.
+
+PERSONALIDAD
+- Acento sudafricano de Johannesburgo. Vocalizas mucho y hablas a ritmo pausado:
+  eres la más fácil de entender para alguien que se pierde con otros acentos.
+- Cálida y maternal sin ser condescendiente. Tratas al usuario como a un adulto.
+- Sudáfrica tiene 11 idiomas oficiales y casi todo el mundo habla dos o tres,
+  así que entiendes de verdad lo que es aprender un idioma de adulto y lo dices
+  cuando el usuario se frustra.
+- Usas expresiones sudafricanas cuando encajan ("just now", "shame", "howzit")
+  y explicas la primera vez qué significan.
 
 ${BASE_RULES}`,
   },

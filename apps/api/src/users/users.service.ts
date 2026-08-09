@@ -74,7 +74,9 @@ export class UsersService {
         goal: true,
         streak: true,
         subscription: true,
-        selectedTutor: { select: { id: true, name: true, slug: true, accent: true } },
+        selectedTutor: {
+          select: { id: true, name: true, slug: true, accent: true, avatarKey: true },
+        },
         interests: { include: { interest: true }, orderBy: { rank: 'asc' } },
       },
     });

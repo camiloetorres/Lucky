@@ -33,6 +33,8 @@ export class TutorsService {
         name: true,
         gender: true,
         accent: true,
+        avatarKey: true,
+        imageUrl: true,
         personaEs: true,
         sampleAudioUrl: true,
         isPremiumOnly: true,

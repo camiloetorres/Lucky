@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getVoiceProvider, type VoiceProvider } from '../lib/voice';
+import { getVoiceProvider, type Accent, type VoiceProvider } from '../lib/voice';
+
+/** El acento del tutor, tal como lo entiende la capa de voz. */
+export type VoiceAccent = Accent;
 
 export type VoiceStatus = 'idle' | 'speaking' | 'listening';
 
@@ -16,8 +19,6 @@ export interface UseVoice {
   stop(): void;
   clearError(): void;
 }
-
-export type VoiceAccent = 'american' | 'british' | 'australian';
 
 /**
  * Estado de la voz para la UI. El provider hace el trabajo; este hook solo se

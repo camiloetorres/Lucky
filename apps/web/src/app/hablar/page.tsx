@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Guacamaya } from '../../components/Guacamaya';
 import { Transcript, type Turn } from '../../components/Transcript';
+import { TutorAvatar } from '../../components/TutorAvatar';
 import { VoiceButton } from '../../components/VoiceButton';
 import { useVoice } from '../../hooks/useVoice';
 import {
@@ -99,9 +101,15 @@ export default function HablarPage() {
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-5 px-5 py-6">
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="text-3xl" aria-hidden>
-            🐦
-          </span>
+          {me?.tutor ? (
+            <TutorAvatar
+              avatarKey={me.tutor.avatarKey ?? 'default'}
+              name={me.tutor.name}
+              size={44}
+            />
+          ) : (
+            <Guacamaya size={44} />
+          )}
           <div>
             <p className="font-semibold">{tutorName}</p>
             <p className="text-sm opacity-60">

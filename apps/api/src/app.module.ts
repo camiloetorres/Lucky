@@ -7,9 +7,11 @@ import { HealthController } from './health/health.controller';
 import { InterviewModule } from './interview/interview.module';
 import { LearningPathModule } from './learning-path/learning-path.module';
 import { LessonsModule } from './lessons/lessons.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProgressModule } from './progress/progress.module';
 import { SpeakingModule } from './speaking/speaking.module';
 import { StudyPlanModule } from './study-plan/study-plan.module';
 import { TutorsModule } from './tutors/tutors.module';
@@ -40,6 +42,8 @@ import { UsersModule } from './users/users.module';
     // Aprendizaje
     LessonsModule,
     ConversationsModule,
+    ProgressModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })

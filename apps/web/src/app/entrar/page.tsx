@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Guacamaya } from '../../components/Guacamaya';
 import { api, ApiError, isLoggedIn } from '../../lib/api';
 
 /** Pantalla de entrar. Para quien ya hizo el onboarding y vuelve al día siguiente. */
@@ -39,9 +40,7 @@ export default function EntrarPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-8 px-5 py-10">
       <div className="text-center">
-        <span className="text-5xl" aria-hidden>
-          🐦
-        </span>
+        <Guacamaya size={72} className="mx-auto" />
         <h1 className="mt-3 text-3xl font-bold">Bienvenido de vuelta</h1>
         <p className="mt-1 opacity-60">Tu plan te está esperando.</p>
       </div>

@@ -20,7 +20,9 @@ import {
   lessonPrompt,
 } from '../conversations/prompts';
 import { classifyError } from '../conversations/error-classifier';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProgressService, lessonXp } from '../progress/progress.service';
 
 /** Cuántos mensajes recientes se reenvían. Una clase entera cabe de sobra. */
 const HISTORY_WINDOW = 24;
@@ -40,6 +42,8 @@ export class LessonSessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly claude: ClaudeService,
+    private readonly progress: ProgressService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Abre la clase y devuelve el primer turno del tutor, ya enseñando. */
@@ -231,13 +235,13 @@ export class LessonSessionService {
     // La clase se cierra aquí, no cuando el cliente lo pida: si al usuario se
     // le cae la pestaña en el último turno, ya pagó la clase y tiene que
     // contar igual.
-    if (completed) {
-      await this.close(conversationId, item.id, true);
-    }
+    const closed = completed ? await this.close(conversationId, item.id, true) : null;
 
     return {
       reply: text,
       completed,
+      /** XP ganado, racha y si subió hoy. null si la clase sigue abierta. */
+      progress: closed?.progress ?? null,
       corrections: assistantMessage.corrections.map((c) => ({
         original: c.original,
         corrected: c.corrected,
@@ -276,14 +280,61 @@ export class LessonSessionService {
       data: { endedAt: new Date() },
     });
 
+    const before = await this.prisma.studyPlanItem.findUniqueOrThrow({
+      where: { id: itemId },
+      include: { plan: { select: { userId: true } } },
+    });
+
     const item = await this.prisma.studyPlanItem.update({
       where: { id: itemId },
       data: markDone
-        ? { status: StudyItemStatus.DONE, completedAt: new Date() }
+        ? {
+            status: StudyItemStatus.DONE,
+            ...(before.completedAt === null ? { completedAt: new Date() } : {}),
+          }
         : { status: StudyItemStatus.IN_PROGRESS },
     });
 
-    return { status: item.status };
+    // El XP y la racha solo se dan la primera vez que se termina la clase:
+    // repetirla es bueno, pero no puede ser una forma de farmear puntos.
+    // `completedAt` no se borra nunca, así que sirve de marca permanente.
+    const firstTime = markDone && before.completedAt === null;
+    if (!firstTime) return { status: item.status, progress: null };
+
+    const progress = await this.progress.recordActivity({
+      userId: before.plan.userId,
+      xp: lessonXp(item.estimatedMinutes),
+      minutes: item.estimatedMinutes,
+    });
+
+    // El aviso va en segundo plano: que WhatsApp esté caído no puede dejar al
+    // usuario esperando el fin de su clase.
+    void this.notifyDone(before.plan.userId, item.planId, item.titleEs, progress).catch(
+      (error) => this.logger.error('No se pudo avisar de la clase terminada', error),
+    );
+
+    return { status: item.status, progress };
+  }
+
+  /** Manda el avance de la clase, con el progreso de la semana. */
+  private async notifyDone(
+    userId: string,
+    planId: string,
+    titleEs: string,
+    progress: { xpEarned: number; streak: number },
+  ) {
+    const [done, total] = await Promise.all([
+      this.prisma.studyPlanItem.count({ where: { planId, status: StudyItemStatus.DONE } }),
+      this.prisma.studyPlanItem.count({ where: { planId } }),
+    ]);
+
+    await this.notifications.notifyLessonDone({
+      userId,
+      titleEs,
+      xpEarned: progress.xpEarned,
+      streak: progress.streak,
+      weekProgress: `${done} de ${total}`,
+    });
   }
 
   /** Carga la clase comprobando que sea del plan de este usuario. */

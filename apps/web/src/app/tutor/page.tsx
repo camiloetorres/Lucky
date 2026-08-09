@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Guacamaya } from '../../components/Guacamaya';
 import { PlacementQuiz } from '../../components/PlacementQuiz';
 import { PlanSavedCard } from '../../components/PlanSavedCard';
 import { SavePlanCard } from '../../components/SavePlanCard';
@@ -315,9 +316,7 @@ const STAGE_LABEL: Record<Stage, string> = {
 function Header({ stage, tutor }: { stage: Stage; tutor: TutorInfo }) {
   return (
     <header className="flex items-center gap-3">
-      <span className="text-3xl" aria-hidden>
-        🐦
-      </span>
+      <Guacamaya size={44} />
       <div>
         <p className="font-semibold">{tutor.name}</p>
         <p className="text-sm opacity-60">{STAGE_LABEL[stage]}</p>
@@ -353,9 +352,7 @@ function PlanLoading({ tutorName }: { tutorName: string }) {
 
   return (
     <div className="flex flex-col items-center gap-5 py-12 text-center">
-      <span className="animate-bounce text-5xl" aria-hidden>
-        🐦
-      </span>
+      <Guacamaya size={72} className="animate-bounce" />
       <p className="text-lg font-medium" aria-live="polite">
         {steps[index]}
       </p>

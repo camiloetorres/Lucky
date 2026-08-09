@@ -151,10 +151,30 @@ export function clearSession(): void {
 // Tipos
 // -----------------------------------------------------------------------------
 
+export type Accent = 'american' | 'british' | 'australian' | 'south_african';
+
 export interface TutorInfo {
   name: string;
   slug: string;
-  accent: 'american' | 'british' | 'australian';
+  accent: Accent;
+  avatarKey?: string;
+}
+
+/** Un tutor del catálogo, con su estado de bloqueo para este usuario. */
+export interface TutorOption {
+  id: string;
+  slug: string;
+  name: string;
+  gender: string;
+  accent: Accent;
+  avatarKey: string;
+  imageUrl: string | null;
+  personaEs: string;
+  sampleAudioUrl: string | null;
+  isPremiumOnly: boolean;
+  minLevel: string | null;
+  locked: boolean;
+  lockReason: 'PREMIUM' | 'LEVEL' | null;
 }
 
 export interface InterviewStart {
@@ -337,6 +357,9 @@ export const api = {
       password: string;
       name?: string;
       sessionId: string;
+      /** Solo se manda si el usuario marcó la casilla Y puso un número válido. */
+      whatsappPhone?: string;
+      whatsappOptIn?: boolean;
     }): Promise<RegisterResult> {
       const res = await post<{
         user: PublicUser;
@@ -375,6 +398,16 @@ export const api = {
   },
   users: {
     me: () => request<Me>('/users/me', undefined, true),
+  },
+  tutors: {
+    /** El catálogo. Sin sesión devuelve el estado de bloqueo por defecto. */
+    list: () => request<TutorOption[]>('/tutors', undefined, isLoggedIn()),
+    select: (tutorId: string) =>
+      request<{ tutorId: string; name: string }>(
+        '/users/me/tutor',
+        { method: 'PATCH', body: JSON.stringify({ tutorId }) },
+        true,
+      ),
   },
   conversations: {
     start: () => post<ConversationStart>('/conversations', {}, true),
