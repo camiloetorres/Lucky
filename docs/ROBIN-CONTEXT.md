@@ -63,17 +63,77 @@ Dominios objetivo: `heyrobin.app`, `robinenglish.com`.
 
 ## Archivos que ya existen
 
-1. **`packages/database/prisma/schema.prisma`** — schema completo, 9 módulos:
+1. **`packages/database/prisma/schema.prisma`** — schema completo, 10 módulos:
    usuarios/auth · metas e intereses · test de nivelación · contenido
    (curso → unidad → lección → ejercicio) · progreso, estrellas y XP · rachas y
-   tareas diarias · tutor IA y conversaciones · suscripciones · notificaciones
+   tareas diarias · tutor IA y conversaciones · suscripciones · notificaciones ·
+   examen objetivo y plan de estudio
 2. **`docs/flujo-onboarding.md`** — 10 pantallas, algoritmo del test adaptativo,
    endpoints, generación de la ruta de aprendizaje, métricas.
-3. **`packages/database/prisma/seed.ts`** — 14 intereses, 5 tutores (con el
-   system prompt completo de Robin), 16 preguntas de nivelación calibradas,
-   curso A1 unidad 1.
+3. **`packages/database/prisma/seed.ts`** — 14 intereses, 6 tutores (con el
+   system prompt completo de Robin y de Nora, la de exámenes), 16 preguntas de
+   nivelación calibradas, curso A1 unidad 1.
 4. **`packages/placement/`** — motor del test adaptativo (IRT / Rasch) con
    57 tests. Ver `docs/motor-nivelacion.md`.
+5. **`apps/api/src/exam/ielts.ts`** — conocimiento de IELTS General Training:
+   equivalencias banda ↔ CLB ↔ CEFR, las 4 partes con sus trampas para el
+   hispanohablante, descriptores de banda de speaking. Puro y testeado.
+6. **`apps/api/src/interview/`** — entrevista conversacional del onboarding.
+7. **`apps/api/src/speaking/`** — prueba oral con formato IELTS Speaking.
+8. **`apps/api/src/study-plan/`** — diseño del programa por semanas.
+9. **`apps/web/src/app/tutor/page.tsx`** — el onboarding entero por voz.
+
+## El onboarding conducido por el tutor
+
+El usuario nunca rellena un formulario para empezar. El flujo es:
+
+1. **Entrevista** (`POST /interview/start`) — el tutor habla en español y
+   pregunta, uno por turno: para qué necesita el inglés, qué examen le piden,
+   si tiene fecha y puntaje objetivo, qué le interesa, cuánto tiempo tiene y
+   qué intentó antes. Al cerrar emite `[ENTREVISTA_COMPLETA]` (marca interna,
+   nunca se le muestra) y `POST /interview/:id/finish` extrae los datos con
+   salida estructurada y los vuelca en la sesión anónima.
+2. **Test adaptativo** (`/placement/*`) — sin cambios: mide gramática,
+   vocabulario y listening con el motor de Rasch.
+3. **Prueba oral** (`/speaking/*`) — el tutor hace de examinador de IELTS
+   Speaking (Parts 1-3) y **no corrige durante la prueba**. Al terminar, una
+   llamada aparte puntúa los 4 criterios contra los descriptores oficiales.
+   El nivel final combina escrito y hablado con `combineLevels`, que redondea
+   hacia abajo a propósito.
+4. **Plan** (`POST /study-plan/preview`) — el tutor diseña el programa semana a
+   semana con clases de vocabulario, gramática y speaking (más listening,
+   reading, writing, técnica de examen y simulacros si hay examen). La vista
+   previa no persiste nada: es el gancho para pedir la cuenta.
+
+5. **Guardar el plan** — la pantalla de registro va al final, debajo del plan.
+   El copy habla de lo que conserva, nunca de "crear una cuenta". `POST
+   /auth/register` hace el merge y **adopta la vista previa que el usuario
+   acaba de aprobar** (`OnboardingSession.planPreview`), sin volver a llamar al
+   modelo: el registro tarda 0,4 s y el plan guardado es exactamente el que vio.
+   `planSaved` en la respuesta dice si se pudo. `POST /study-plan/generate`
+   existe para regenerarlo más adelante.
+
+## Pantallas
+
+| Ruta        | Qué es                                                              |
+| ----------- | ------------------------------------------------------------------- |
+| `/`         | Portada. Los enlaces cambian según si hay sesión (`StartLinks`).      |
+| `/tutor`    | El onboarding completo por voz. Redirige a `/inicio` si ya hay cuenta.|
+| `/entrar`   | Login para volver al día siguiente.                                   |
+| `/inicio`   | Pantalla principal: nivel, racha, examen, la semana en curso del plan.|
+| `/hablar`   | Conversación libre con el tutor, con las correcciones aparte.         |
+
+El access token dura 15 minutos y el cliente lo renueva solo con el refresh
+token (`request()` reintenta una vez ante un 401). El refresh token se rota al
+usarlo, así que los refrescos concurrentes comparten una única promesa: dos a
+la vez invalidarían la sesión.
+
+## Voz
+
+Hoy corre con la Web Speech API del navegador (`apps/web/src/lib/voice.ts`):
+coste cero, sin API keys, funciona en Chrome/Edge. La interfaz `VoiceProvider`
+es el punto de cambio: para pasar a ElevenLabs + Whisper se escribe otro
+provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 
 ## Decisiones tomadas (no volver a discutir sin motivo)
 
@@ -95,14 +155,51 @@ Dominios objetivo: `heyrobin.app`, `robinenglish.com`.
    (`reviewDueAt`, `reviewInterval`, `easeFactor`).
 6. **Resumen de conversación** en `Conversation.summary` para no reenviar todo
    el historial al modelo en cada turno (control de costo de tokens).
+7. **Examen objetivo: IELTS General Training.** Es el que pide Canadá para
+   Express Entry y residencia permanente. CELPIP queda modelado en el enum
+   `ExamTarget` pero sin contenido todavía.
+8. **El examinador y el evaluador son llamadas distintas.** El tutor que
+   conduce la prueba oral no la puntúa: la transcripción se evalúa aparte con
+   los descriptores oficiales. Mezclarlos hace que se ablande al puntuar, y una
+   banda inflada construye el plan sobre una mentira.
+9. **El nivel final redondea hacia abajo** (`combineLevels`). Quien reconoce
+   gramática B2 pero no habla por encima de A2 no es B2 en la práctica.
+10. **La entrevista va en español**, no en inglés. Es la primera conversación y
+    el usuario puede ser A1: asustarlo en el minuto uno es la forma más rápida
+    de perderlo. La prueba oral sí va en inglés.
+11. **El plan tiene dos niveles de detalle.** Todas las semanas llevan un tema
+    de una línea (`StudyPlan.weekThemes`); solo las 4 primeras se desglosan en
+    clases (`StudyPlanItem`). Pedirle al modelo ~100 clases descritas de golpe
+    tardaba 4 minutos, se pasaba de 32k tokens de salida y devolvía JSON roto.
+    Además era inútil: para la semana 12 el usuario ya tiene otro nivel.
+12. **La entrevista y la prueba oral tienen tope de turnos** con red de
+    seguridad en código (`INTERVIEW_MAX_TURNS`, `SPEAKING_MAX_TURNS`). Si el
+    modelo no emite la marca de cierre, la fase se cierra igual: dejar al
+    usuario atascado en la primera pantalla es el peor fallo posible.
+13. **Los fallos de la API de Claude se traducen** en `toUserFacingError`.
+    Quedarse sin créditos llega como un `400 invalid_request_error`, no como un
+    402, así que hay que mirar el mensaje.
+14. **El registro adopta el plan, no lo regenera.** La vista previa se guarda
+    en `OnboardingSession.planPreview` y el registro la persiste tal cual.
+    Regenerarlo daría un plan distinto del que el usuario acaba de aprobar y
+    costaría minuto y medio más justo después de dar el correo.
 
 ## Pendientes inmediatos
 
 - [x] Motor del test adaptativo (IRT) en código
-- [ ] Wireframes de las 10 pantallas del onboarding
+- [x] Entrevista conversacional, prueba oral y diseño del plan
+- [x] Onboarding por voz en la web
+- [ ] **Poner `ANTHROPIC_API_KEY` en `.env`** — sin ella el tutor devuelve 503
 - [ ] Ampliar el banco de preguntas de 16 a ~150 calibradas
-- [ ] `voiceId` reales de ElevenLabs para los 5 tutores
+- [ ] `voiceId` reales de ElevenLabs para los 6 tutores + provider de ElevenLabs
 - [ ] Grabar/generar los audios de listening
+- [x] Pantalla de registro al final del plan
+- [x] Login, pantalla de inicio y conversación libre con el tutor
+- [ ] Contenido real de examen: cursos B1/B2 y ejercicios de las 4 partes de IELTS
+- [ ] Detallar el siguiente bloque de 4 semanas cuando el usuario lo alcance
+- [ ] Que completar una clase del plan sume XP y racha (hoy solo marca el ítem)
+- [ ] Reproductor de lecciones y ejercicios (bloqueado por falta de contenido)
+- [ ] Pantalla para cambiar de tutor (hoy se asigna el de la entrevista)
 - [ ] Ejercicios de las lecciones 2 y 3 de la unidad 1
 - [ ] Comprar dominio y verificar marca (SIC Colombia + USPTO)
 

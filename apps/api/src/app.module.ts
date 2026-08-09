@@ -1,8 +1,19 @@
 import path from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module';
+import { ConversationsModule } from './conversations/conversations.module';
 import { HealthController } from './health/health.controller';
+import { InterviewModule } from './interview/interview.module';
+import { LearningPathModule } from './learning-path/learning-path.module';
+import { LessonsModule } from './lessons/lessons.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
+import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SpeakingModule } from './speaking/speaking.module';
+import { StudyPlanModule } from './study-plan/study-plan.module';
+import { TutorsModule } from './tutors/tutors.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -12,6 +23,23 @@ import { PrismaModule } from './prisma/prisma.module';
       envFilePath: path.join(__dirname, '..', '..', '..', '.env'),
     }),
     PrismaModule,
+
+    // Onboarding: entrevista con el tutor → test adaptativo → prueba oral
+    OnboardingModule,
+    InterviewModule,
+    PlacementModule,
+    SpeakingModule,
+
+    // Cuenta y personalización
+    AuthModule,
+    UsersModule,
+    TutorsModule,
+    LearningPathModule,
+    StudyPlanModule,
+
+    // Aprendizaje
+    LessonsModule,
+    ConversationsModule,
   ],
   controllers: [HealthController],
 })

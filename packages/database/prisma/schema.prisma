@@ -2,7 +2,7 @@
 // Robin — schema de base de datos
 // Fuente de verdad del modelo de datos (ver ROBIN-CONTEXT.md).
 //
-// 9 módulos:
+// 10 módulos:
 //   1. Usuarios y auth
 //   2. Metas e intereses
 //   3. Onboarding y test de nivelación
@@ -12,6 +12,7 @@
 //   7. Tutor IA y conversaciones
 //   8. Suscripciones
 //   9. Notificaciones
+//  10. Examen objetivo y plan de estudio
 // =============================================================================
 
 generator client {
@@ -76,15 +77,73 @@ enum GoalReason {
 
 enum OnboardingStep {
   STARTED
+  /// El tutor está entrevistando al usuario por voz: para qué necesita el
+  /// inglés, qué examen tiene que presentar, qué le interesa.
+  INTERVIEW_IN_PROGRESS
+  INTERVIEW_DONE
   GOAL_SET
   INTERESTS_SET
   LEVEL_DECLARED
   TEST_IN_PROGRESS
   TEST_DONE
+  /// Prueba oral: el nivel final combina el test escrito con el speaking.
+  SPEAKING_DONE
+  /// El tutor ya generó el plan de estudio y se lo presentó.
+  PLAN_READY
   ACCOUNT_CREATED
   TUTOR_SELECTED
   NOTIFICATIONS_SET
   COMPLETED
+}
+
+/// Examen oficial que el usuario tiene que presentar. Define el contenido de
+/// las lecciones de examen y la escala de puntuación del plan.
+enum ExamTarget {
+  NONE
+  /// El de Express Entry / residencia permanente en Canadá.
+  IELTS_GENERAL
+  /// Para permiso de estudio en universidad canadiense.
+  IELTS_ACADEMIC
+  CELPIP_GENERAL
+}
+
+/// Para qué es una conversación con el tutor. Cambia el system prompt y si la
+/// respuesta se evalúa o no.
+enum ConversationKind {
+  FREE_TALK
+  ONBOARDING_INTERVIEW
+  SPEAKING_ASSESSMENT
+  EXAM_PRACTICE
+  LESSON
+}
+
+enum StudyPlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+/// Tipo de clase dentro del plan. VOCABULARY / GRAMMAR / SPEAKING son las tres
+/// que el usuario pidió explícitamente; el resto cubre las 4 partes de IELTS.
+enum StudyItemKind {
+  VOCABULARY
+  GRAMMAR
+  SPEAKING
+  LISTENING
+  READING
+  WRITING
+  /// Ejercicio de técnica de examen (cómo atacar una Task 1, timing, etc.).
+  EXAM_DRILL
+  /// Simulacro completo cronometrado.
+  MOCK_EXAM
+}
+
+enum StudyItemStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  SKIPPED
 }
 
 enum PlacementTestStatus {
@@ -210,6 +269,8 @@ model User {
   subscription        Subscription?
   notificationPrefs   NotificationPreference?
   notificationLogs    NotificationLog[]
+  studyPlans          StudyPlan[]
+  speakingAssessments SpeakingAssessment[]
 
   @@index([selectedTutorId])
   @@map("users")
@@ -260,6 +321,18 @@ model UserGoal {
   /// Paso [2]: 5 / 10 / 15 / 30 min. Define el targetValue de los DailyTask
   /// y la hora sugerida de recordatorio.
   dailyMinutesGoal Int @default(10)
+
+  /// Examen oficial que persigue. Sale de la entrevista con el tutor.
+  examTarget ExamTarget @default(NONE)
+  /// Banda global objetivo. IELTS: 0-9 en pasos de 0.5 (Express Entry suele
+  /// pedir 6.0). CELPIP usa niveles 1-12, se guarda en la misma columna.
+  targetBand Float?
+  /// Fecha del examen si ya la tiene. Define cuántas semanas dura el plan.
+  examDate   DateTime? @db.Date
+
+  /// Por qué necesita el inglés, en sus propias palabras. Lo captura el tutor
+  /// en la entrevista y se reinyecta en cada conversación para personalizar.
+  motivationEs String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -324,6 +397,24 @@ model OnboardingSession {
   /// Paso [4]: true si se autodeclaró principiante y saltó el test.
   declaredBeginner Boolean?
 
+  // Buffer de la entrevista con el tutor, antes de que exista un User.
+  /// Lo primero que pregunta el tutor. Sin esto se inventa un nombre.
+  userName     String?
+  examTarget   ExamTarget @default(NONE)
+  targetBand   Float?
+  examDate     DateTime?  @db.Date
+  motivationEs String?
+  /// Notas libres que el tutor saca de la entrevista (contexto laboral,
+  /// experiencia previa, miedos). Se le pasan al tutor en cada charla.
+  interviewNotesEs String?
+
+  /// El plan que se le enseñó antes de registrarse, tal cual.
+  ///
+  /// Se guarda para que al crear la cuenta se adopte ESE plan y no uno nuevo:
+  /// regenerarlo daría un plan distinto del que el usuario acaba de aprobar, y
+  /// costaría otro minuto y medio de espera justo después de registrarse.
+  planPreview Json?
+
   locale    String  @default("es")
   timezone  String?
   userAgent String?
@@ -334,7 +425,9 @@ model OnboardingSession {
   /// Las sesiones sin merge se purgan con un job.
   expiresAt DateTime?
 
-  placementTests PlacementTest[]
+  placementTests      PlacementTest[]
+  speakingAssessments SpeakingAssessment[]
+  conversations       Conversation[]
 
   @@index([userId])
   @@index([expiresAt])
@@ -498,10 +591,11 @@ model Lesson {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  exercises     Exercise[]
-  interests     LessonInterest[]
-  progress      UserLessonProgress[]
-  conversations Conversation[]
+  exercises      Exercise[]
+  interests      LessonInterest[]
+  progress       UserLessonProgress[]
+  conversations  Conversation[]
+  studyPlanItems StudyPlanItem[]
 
   @@unique([unitId, slug])
   @@index([skill, type])
@@ -726,11 +820,19 @@ model Tutor {
 }
 
 model Conversation {
+  /// userId es opcional porque la entrevista de onboarding ocurre ANTES del
+  /// registro (regla de oro): cuelga de la sesión anónima y se hace merge al
+  /// crear la cuenta, igual que PlacementTest.
   id      String @id @default(cuid())
-  userId  String
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String?
+  user    User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?
+  session   OnboardingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
   tutorId String
   tutor   Tutor  @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  kind ConversationKind @default(FREE_TALK)
 
   /// Si nace de una lección de tipo CONVERSATION.
   lessonId String?
@@ -755,9 +857,11 @@ model Conversation {
   lastMessageAt DateTime?
   endedAt       DateTime?
 
-  messages Message[]
+  messages            Message[]
+  speakingAssessments SpeakingAssessment[]
 
   @@index([userId, startedAt])
+  @@index([sessionId])
   @@index([lessonId])
   @@map("conversations")
 }
@@ -901,4 +1005,151 @@ model NotificationLog {
   @@index([userId, createdAt])
   @@index([status, scheduledFor])
   @@map("notification_logs")
+}
+
+// =============================================================================
+// 10. EXAMEN OBJETIVO Y PLAN DE ESTUDIO
+//
+// El tutor entrevista al usuario, mide su nivel (test adaptativo + prueba
+// oral) y diseña un programa hasta la fecha del examen. El plan no reemplaza
+// la ruta de aprendizaje (UserUnitProgress): la ordena y le da un porqué.
+// =============================================================================
+
+/// El programa que el tutor diseña para el usuario. Solo uno ACTIVE a la vez;
+/// si el usuario cambia de meta o de fecha, el anterior pasa a ARCHIVED.
+model StudyPlan {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status StudyPlanStatus @default(DRAFT)
+
+  examTarget ExamTarget @default(NONE)
+  targetBand Float?
+  examDate   DateTime?  @db.Date
+
+  /// Nivel al arrancar (el que dio la nivelación) y nivel al que apunta el plan.
+  startLevel  CefrLevel
+  targetLevel CefrLevel
+
+  /// Duración. Si hay examDate se calcula desde hoy; si no, el tutor propone.
+  weeks        Int
+  hoursPerWeek Float @default(3.5)
+
+  /// Lo que el tutor le explica al usuario: por qué este plan y no otro.
+  /// Es lo que se lee en voz alta en la pantalla del plan.
+  summaryEs String
+
+  /// El arco completo del plan, una línea por semana:
+  /// [{ weekNumber: 1, themeEs: "Romper el hielo hablando de tu trabajo" }, ...]
+  ///
+  /// Solo las primeras semanas se desglosan en StudyPlanItem. Detallar seis
+  /// meses de golpe es lento, caro e inútil: para la semana 12 el usuario ya
+  /// tiene otro nivel y el plan hay que rehacerlo igual.
+  weekThemes Json?
+
+  /// Hasta qué semana hay clases detalladas. Más allá solo hay tema semanal.
+  detailedUntilWeek Int @default(0)
+
+  /// Habilidades por debajo del resto según la nivelación. Sus clases van
+  /// primero y con más peso.
+  focusSkills SkillType[] @default([])
+
+  /// Qué modelo lo generó, para poder auditar planes viejos tras un cambio
+  /// de prompt o de modelo.
+  generatedByModel String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  activatedAt DateTime?
+  completedAt DateTime?
+
+  items StudyPlanItem[]
+
+  @@index([userId, status])
+  @@map("study_plans")
+}
+
+/// Una clase concreta del plan. Es la unidad que el usuario ve como
+/// "Semana 3 · Vocabulario · Vocabulario de entrevistas de trabajo".
+model StudyPlanItem {
+  id     String    @id @default(cuid())
+  planId String
+  plan   StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  /// 1-based. Agrupa las clases en la vista de calendario.
+  weekNumber Int
+  sortOrder  Int @default(0)
+
+  kind  StudyItemKind
+  skill SkillType
+
+  titleEs       String
+  titleEn       String?
+  descriptionEs String
+
+  /// Lo que se practica exactamente: ["past simple", "verbos irregulares"].
+  /// Es lo que se le inyecta al tutor cuando arranca esta clase.
+  focusPoints String[] @default([])
+
+  estimatedMinutes Int @default(15)
+
+  /// Si ya existe contenido publicado que cubre esta clase, se enlaza. Si no,
+  /// la clase la improvisa el tutor a partir de focusPoints.
+  lessonId String?
+  lesson   Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  status      StudyItemStatus @default(PENDING)
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([planId, weekNumber, sortOrder])
+  @@index([lessonId])
+  @@map("study_plan_items")
+}
+
+/// Resultado de una prueba oral. Se corre en el onboarding (antes del
+/// registro, colgando de la sesión) y se puede repetir cada pocas semanas
+/// para medir avance.
+model SpeakingAssessment {
+  id String @id @default(cuid())
+
+  userId    String?
+  user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String?
+  session   OnboardingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  /// La charla de la que salió la muestra.
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  examTarget ExamTarget @default(IELTS_GENERAL)
+
+  // Los 4 criterios de IELTS Speaking, banda 0-9 en pasos de 0.5.
+  fluencyBand       Float
+  lexicalBand       Float
+  grammarBand       Float
+  pronunciationBand Float
+  /// Media de los 4, redondeada al 0.5 más cercano (regla oficial de IELTS).
+  overallBand       Float
+
+  /// Equivalencia CEFR de la banda, para combinarla con el test adaptativo.
+  cefrLevel CefrLevel
+
+  /// La pregunta que se le hizo y lo que respondió, para poder recalibrar.
+  promptEn   String
+  transcript String
+
+  strengthsEs  String[] @default([])
+  weaknessesEs String[] @default([])
+  /// Devolución en español, 2-3 frases. Es lo que el tutor le dice al usuario.
+  feedbackEs   String
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@map("speaking_assessments")
 }

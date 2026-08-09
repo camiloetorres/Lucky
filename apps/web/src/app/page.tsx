@@ -1,8 +1,10 @@
+import { StartLinks } from '../components/StartLinks';
+
 /**
- * Pantalla [0] del onboarding — Landing / Splash.
+ * Pantalla [0] — Landing.
  *
- * Placeholder del scaffold: el flujo real de 10 pantallas está definido en
- * docs/flujo-onboarding.md y todavía no está implementado.
+ * "Empezar" abre directamente la conversación con el tutor: la entrevista es
+ * lo primero que pasa, antes de cualquier formulario.
  */
 export default function Home() {
   return (
@@ -16,14 +18,12 @@ export default function Home() {
         <p className="text-xl text-balance opacity-80">
           Aprende inglés de verdad. Hecho para hispanohablantes.
         </p>
+        <p className="text-balance opacity-60">
+          Habla con tu tutor, descubre tu nivel real y llévate un programa hecho para ti.
+        </p>
       </div>
 
-      <button
-        type="button"
-        className="rounded-full bg-robin-500 px-8 py-4 text-lg font-semibold text-white transition hover:bg-robin-600"
-      >
-        Empezar
-      </button>
+      <StartLinks />
 
       <p className="text-sm opacity-50">
         Sin registro para empezar. Primero descubres tu nivel, luego guardas tu progreso.
