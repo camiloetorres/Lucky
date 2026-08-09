@@ -412,7 +412,8 @@ export const api = {
       ),
   },
   conversations: {
-    start: () => post<ConversationStart>('/conversations', {}, true),
+    start: (lessonId?: string) =>
+      post<ConversationStart>('/conversations', lessonId ? { lessonId } : {}, true),
     send: (id: string, content: string) =>
       post<ConversationTurn>(`/conversations/${id}/messages`, { content }, true),
     errorStats: () =>

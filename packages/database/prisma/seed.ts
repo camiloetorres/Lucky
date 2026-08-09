@@ -8,11 +8,10 @@
 import {
   PrismaClient,
   CefrLevel,
-  SkillType,
-  ExerciseType,
   LessonType,
   type Prisma,
 } from '@prisma/client';
+import { COURSES } from './courses';
 import { PLACEMENT_QUESTIONS } from './placement-questions';
 
 const prisma = new PrismaClient();
@@ -291,107 +290,6 @@ ${BASE_RULES}`,
 
 
 // -----------------------------------------------------------------------------
-// 4. CURSO A1 — muestra de la primera unidad
-// -----------------------------------------------------------------------------
-
-const COURSE_A1 = {
-  slug: 'english-a1',
-  title: 'Inglés desde cero',
-  descriptionEs: 'Tus primeras conversaciones en inglés, desde el saludo.',
-  level: CefrLevel.A1,
-  units: [
-    {
-      slug: 'greetings',
-      title: 'Saludos y presentaciones',
-      descriptionEs: 'Aprende a saludar, presentarte y decir de dónde eres.',
-      colorHex: '#4ADE80',
-      sortOrder: 1,
-      lessons: [
-        {
-          slug: 'hello',
-          title: 'Hello!',
-          skill: SkillType.VOCABULARY,
-          type: LessonType.STANDARD,
-          estimatedMinutes: 4,
-          xpReward: 10,
-          sortOrder: 1,
-          exercises: [
-            {
-              type: ExerciseType.MULTIPLE_CHOICE,
-              sortOrder: 1,
-              promptEs: '¿Cómo se dice "Buenos días"?',
-              content: {
-                options: [
-                  { id: 'a', text: 'Good night' },
-                  { id: 'b', text: 'Good morning' },
-                  { id: 'c', text: 'Good afternoon' },
-                ],
-                correct: 'b',
-              },
-              explanationEs: 'Good morning se usa desde que amanece hasta el mediodía.',
-            },
-            {
-              type: ExerciseType.MATCH_PAIRS,
-              sortOrder: 2,
-              promptEs: 'Une cada palabra con su traducción.',
-              content: {
-                pairs: [
-                  ['Hello', 'Hola'],
-                  ['Goodbye', 'Adiós'],
-                  ['Thank you', 'Gracias'],
-                  ['Please', 'Por favor'],
-                ],
-              },
-            },
-            {
-              type: ExerciseType.SPEAK,
-              sortOrder: 3,
-              promptEs: 'Di en voz alta:',
-              content: { targetText: 'Hello, nice to meet you.', minAccuracy: 0.7 },
-              hintEs: 'La "h" de "hello" sí se pronuncia, a diferencia del español.',
-            },
-            {
-              type: ExerciseType.FILL_BLANK,
-              sortOrder: 4,
-              promptEs: 'Completa la frase.',
-              content: { sentence: 'Hi! My name ___ Carlos.', answers: ['is'] },
-              explanationEs: 'Con "my name" (tercera persona) usamos "is".',
-            },
-            {
-              type: ExerciseType.LISTEN_TYPE,
-              sortOrder: 5,
-              promptEs: 'Escucha y escribe lo que oyes.',
-              audioUrl: 's3://robin-audio/a1/greetings/hello_01.mp3',
-              content: { answer: 'Good morning' },
-            },
-          ],
-        },
-        {
-          slug: 'where-are-you-from',
-          title: 'Where are you from?',
-          skill: SkillType.GRAMMAR,
-          type: LessonType.STANDARD,
-          estimatedMinutes: 5,
-          xpReward: 10,
-          sortOrder: 2,
-          exercises: [], // pendiente
-        },
-        {
-          slug: 'meet-robin',
-          title: 'Conoce a Robin',
-          skill: SkillType.SPEAKING,
-          type: LessonType.CONVERSATION, // primera charla con el tutor
-          estimatedMinutes: 5,
-          xpReward: 25,
-          sortOrder: 3,
-          exercises: [],
-        },
-      ],
-    },
-  ],
-};
-
-// -----------------------------------------------------------------------------
 // 5. EJECUCIÓN
 // -----------------------------------------------------------------------------
 
@@ -417,63 +315,80 @@ async function main() {
   }
   console.log(`   ✅ ${PLACEMENT_QUESTIONS.length} preguntas de nivelación`);
 
-  const course = await prisma.course.upsert({
-    where: { slug: COURSE_A1.slug },
-    update: { title: COURSE_A1.title, descriptionEs: COURSE_A1.descriptionEs },
-    create: {
-      slug: COURSE_A1.slug,
-      title: COURSE_A1.title,
-      descriptionEs: COURSE_A1.descriptionEs,
-      level: COURSE_A1.level,
-      isPublished: true,
-    },
-  });
+  let lessonCount = 0;
+  let exerciseCount = 0;
 
-  for (const u of COURSE_A1.units) {
-    const unit = await prisma.unit.upsert({
-      where: { courseId_slug: { courseId: course.id, slug: u.slug } },
-      update: { title: u.title, descriptionEs: u.descriptionEs, sortOrder: u.sortOrder },
+  for (const c of COURSES) {
+    const course = await prisma.course.upsert({
+      where: { slug: c.slug },
+      update: { title: c.title, descriptionEs: c.descriptionEs, isPublished: true },
       create: {
-        courseId: course.id,
-        slug: u.slug,
-        title: u.title,
-        descriptionEs: u.descriptionEs,
-        colorHex: u.colorHex,
-        sortOrder: u.sortOrder,
+        slug: c.slug,
+        title: c.title,
+        descriptionEs: c.descriptionEs,
+        level: c.level,
         isPublished: true,
       },
     });
 
-    for (const l of u.lessons) {
-      const lesson = await prisma.lesson.upsert({
-        where: { unitId_slug: { unitId: unit.id, slug: l.slug } },
-        update: { title: l.title, sortOrder: l.sortOrder },
+    for (const u of c.units) {
+      const unit = await prisma.unit.upsert({
+        where: { courseId_slug: { courseId: course.id, slug: u.slug } },
+        update: {
+          title: u.title,
+          descriptionEs: u.descriptionEs,
+          colorHex: u.colorHex,
+          sortOrder: u.sortOrder,
+          isPublished: true,
+        },
         create: {
-          unitId: unit.id,
-          slug: l.slug,
-          title: l.title,
-          skill: l.skill,
-          type: l.type,
-          estimatedMinutes: l.estimatedMinutes,
-          xpReward: l.xpReward,
-          sortOrder: l.sortOrder,
+          courseId: course.id,
+          slug: u.slug,
+          title: u.title,
+          descriptionEs: u.descriptionEs,
+          colorHex: u.colorHex,
+          sortOrder: u.sortOrder,
           isPublished: true,
         },
       });
 
-      // Los ejercicios no tienen slug: se reemplazan en bloque para que el
-      // seed siga siendo idempotente.
-      if (l.exercises.length > 0) {
-        await prisma.exercise.deleteMany({ where: { lessonId: lesson.id } });
-        for (const e of l.exercises) {
-          await prisma.exercise.create({
-            data: { lessonId: lesson.id, ...e } as Prisma.ExerciseUncheckedCreateInput,
-          });
+      for (const l of u.lessons) {
+        const data = {
+          title: l.title,
+          descriptionEs: l.descriptionEs ?? null,
+          skill: l.skill,
+          type: l.type ?? LessonType.STANDARD,
+          estimatedMinutes: l.estimatedMinutes,
+          xpReward: l.xpReward,
+          sortOrder: l.sortOrder,
+          isPublished: true,
+        };
+
+        const lesson = await prisma.lesson.upsert({
+          where: { unitId_slug: { unitId: unit.id, slug: l.slug } },
+          update: data,
+          create: { unitId: unit.id, slug: l.slug, ...data },
+        });
+        lessonCount++;
+
+        // Los ejercicios no tienen slug: se reemplazan en bloque para que el
+        // seed siga siendo idempotente. Una lección de conversación no lleva
+        // ninguno a propósito: la da el tutor.
+        if (l.exercises.length > 0) {
+          await prisma.exercise.deleteMany({ where: { lessonId: lesson.id } });
+          for (const e of l.exercises) {
+            await prisma.exercise.create({
+              data: { lessonId: lesson.id, ...e } as Prisma.ExerciseUncheckedCreateInput,
+            });
+          }
+          exerciseCount += l.exercises.length;
         }
       }
     }
   }
-  console.log('   ✅ Curso A1 — unidad 1');
+  console.log(
+    `   ✅ ${COURSES.length} cursos · ${lessonCount} lecciones · ${exerciseCount} ejercicios`,
+  );
 
   // Vincular la unidad de saludos con intereses de conversación cotidiana.
   const greetings = await prisma.lesson.findFirst({ where: { slug: 'meet-robin' } });

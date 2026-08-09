@@ -176,6 +176,8 @@ export class LearningPathService {
 
   /** GET /users/me/path — la ruta tal como la ve la app. */
   async getPath(userId: string) {
+    await this.ensurePath(userId);
+
     const units = await this.prisma.userUnitProgress.findMany({
       where: { userId },
       orderBy: { pathOrder: 'asc' },
@@ -216,6 +218,21 @@ export class LearningPathService {
         })
         .sort((a, b) => a.pathOrder - b.pathOrder),
     }));
+  }
+
+  /**
+   * Genera la ruta si el usuario todavía no tiene ninguna.
+   *
+   * `generate` corre una sola vez, al terminar el onboarding. Quien se
+   * registró cuando aún no existía el curso de su nivel se quedaba sin ruta
+   * para siempre, aunque después publicáramos el contenido. Comprobarlo aquí
+   * hace que el catálogo nuevo llegue a los usuarios que ya estaban.
+   */
+  private async ensurePath(userId: string): Promise<void> {
+    const existing = await this.prisma.userUnitProgress.count({ where: { userId } });
+    if (existing > 0) return;
+
+    await this.generate(userId);
   }
 
   /** Nivel → curso, para saber si hay contenido disponible. */

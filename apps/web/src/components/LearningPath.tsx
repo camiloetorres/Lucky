@@ -77,12 +77,22 @@ export function LearningPath({ units }: { units: PathUnit[] }) {
 
             // Una lección bloqueada no es un enlace: si lo fuera, pulsarla
             // llevaría a un 403 en vez de no hacer nada.
-            return locked ? (
-              <div key={lesson.lessonId} className={className}>
-                {inner}
-              </div>
-            ) : (
-              <Link key={lesson.lessonId} href={`/leccion/${lesson.lessonId}`} className={className}>
+            if (locked) {
+              return (
+                <div key={lesson.lessonId} className={className}>
+                  {inner}
+                </div>
+              );
+            }
+
+            // Las de conversación no tienen ejercicios: las da el tutor.
+            const href =
+              lesson.type === 'CONVERSATION'
+                ? `/hablar?leccion=${lesson.lessonId}`
+                : `/leccion/${lesson.lessonId}`;
+
+            return (
+              <Link key={lesson.lessonId} href={href} className={className}>
                 {inner}
               </Link>
             );

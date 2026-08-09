@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Guacamaya } from '../../components/Guacamaya';
 import { Transcript, type Turn } from '../../components/Transcript';
 import { TutorAvatar } from '../../components/TutorAvatar';
@@ -25,8 +25,26 @@ import { mergeCorrections } from '../../lib/corrections';
  * hilo con cada error es exactamente lo que hace que la gente deje de hablar.
  */
 export default function HablarPage() {
+  // useSearchParams obliga a un límite de Suspense en el App Router.
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center">
+          <p className="opacity-60">Abriendo la conversación…</p>
+        </main>
+      }
+    >
+      <Hablar />
+    </Suspense>
+  );
+}
+
+function Hablar() {
   const router = useRouter();
   const voice = useVoice();
+  // Las lecciones de tipo conversación abren aquí en vez de en el reproductor:
+  // no tienen ejercicios, las da el tutor.
+  const lessonId = useSearchParams().get('leccion') ?? undefined;
 
   const [me, setMe] = useState<Me | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -50,7 +68,7 @@ export default function HablarPage() {
       try {
         const [profile, conversation] = await Promise.all([
           api.users.me(),
-          api.conversations.start(),
+          api.conversations.start(lessonId),
         ]);
         setMe(profile);
         setConversationId(conversation.conversationId);
@@ -63,7 +81,7 @@ export default function HablarPage() {
         setError(err instanceof Error ? err.message : 'No pude abrir la conversación');
       }
     })();
-  }, [router]);
+  }, [router, lessonId]);
 
   const send = useCallback(
     async (content: string) => {
