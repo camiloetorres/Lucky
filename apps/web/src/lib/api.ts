@@ -463,6 +463,12 @@ export const api = {
         true,
       ),
   },
+  lessons: {
+    get: (lessonId: string) => request<Lesson>(`/lessons/${lessonId}`, undefined, true),
+    complete: (lessonId: string, results: ExerciseResult[]) =>
+      post<LessonResult>(`/lessons/${lessonId}/complete`, { results }, true),
+    path: () => request<PathUnit[]>('/users/me/path', undefined, true),
+  },
   /** La clase del plan, conducida por el tutor. */
   lesson: {
     start: (itemId: string) =>
@@ -477,6 +483,62 @@ export const api = {
       ),
   },
 };
+
+/** Una lección del curso, con sus ejercicios. */
+export interface Lesson {
+  id: string;
+  title: string;
+  skill: string;
+  type: string;
+  xpReward: number;
+  estimatedMinutes: number;
+  unit: { id: string; title: string; colorHex: string };
+  exercises: Array<{
+    id: string;
+    type: string;
+    promptEs: string;
+    hintEs: string | null;
+    audioUrl: string | null;
+    content: unknown;
+  }>;
+}
+
+export interface ExerciseResult {
+  exerciseId: string;
+  isCorrect: boolean;
+  response?: unknown;
+  accuracy?: number;
+  responseMs?: number;
+}
+
+export interface LessonResult {
+  stars: number;
+  score: number;
+  xpEarned: number;
+  streak: number;
+  totalXp: number;
+  streakExtended: boolean;
+  nextReviewAt: string | null;
+}
+
+/** La ruta de aprendizaje: unidades con sus lecciones. */
+export interface PathUnit {
+  unitId: string;
+  title: string;
+  descriptionEs: string | null;
+  colorHex: string;
+  status: string;
+  lessons: Array<{
+    lessonId: string;
+    title: string;
+    skill: string;
+    type: string;
+    estimatedMinutes: number;
+    xpReward: number;
+    status: string;
+    stars: number;
+  }>;
+}
 
 export interface LessonSegment {
   block: 'GRAMMAR' | 'READING' | 'SPEAKING';

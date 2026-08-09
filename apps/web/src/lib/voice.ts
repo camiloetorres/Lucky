@@ -96,6 +96,9 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 // Provider del navegador
 // -----------------------------------------------------------------------------
 
+/** Tope de escucha. Da de sobra para una respuesta larga de IELTS Parte 2. */
+const MAX_LISTEN_MS = 120_000;
+
 /**
  * Locales por acento. El navegador elige la mejor voz disponible para cada uno.
  *
@@ -200,8 +203,13 @@ export class BrowserVoiceProvider implements VoiceProvider {
 
       recognition.onend = () => {
         this.recognition = null;
+        clearTimeout(cap);
         resolve(final.trim());
       };
+
+      // Con continuous, Chrome puede quedarse escuchando indefinidamente si
+      // no oye nada. Sin este tope el usuario ve "Te escucho…" para siempre.
+      const cap = setTimeout(() => recognition.stop(), MAX_LISTEN_MS);
 
       recognition.start();
     });

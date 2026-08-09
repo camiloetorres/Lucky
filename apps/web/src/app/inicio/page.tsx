@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { LearningPath } from '../../components/LearningPath';
 import { TutorAvatar } from '../../components/TutorAvatar';
 import {
   api,
   ApiError,
   isLoggedIn,
   type Me,
+  type PathUnit,
   type SavedPlan,
 } from '../../lib/api';
 
@@ -22,17 +24,21 @@ export default function InicioPage() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
+  const [path, setPath] = useState<PathUnit[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
-      const [profile, activePlan] = await Promise.all([
+      const [profile, activePlan, learningPath] = await Promise.all([
         api.users.me(),
         api.studyPlan.active().catch(() => null),
+        // La ruta es opcional: sin curso publicado para su nivel, no hay.
+        api.lessons.path().catch(() => []),
       ]);
       setMe(profile);
       setPlan(activePlan);
+      setPath(learningPath);
     } catch (err) {
       // Un 401 aquí significa que ni el refresh sirvió: toca volver a entrar.
       if (err instanceof ApiError && err.status === 401) {
@@ -278,6 +284,8 @@ export default function InicioPage() {
           </Link>
         </section>
       )}
+
+      <LearningPath units={path} />
     </main>
   );
 }
