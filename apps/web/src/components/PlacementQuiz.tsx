@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useVoice } from '../hooks/useVoice';
 import {
   api,
   type PlacementQuestion,
@@ -20,7 +21,9 @@ interface Props {
  * enseñarlo dispara la ansiedad y hunde el resultado.
  */
 export function PlacementQuiz({ sessionId, onFinished }: Props) {
+  const voice = useVoice();
   const [testId, setTestId] = useState<string | null>(null);
+  const [plays, setPlays] = useState(0);
   const [question, setQuestion] = useState<PlacementQuestion | null>(null);
   const [number, setNumber] = useState(1);
   const [progress, setProgress] = useState(0);
@@ -70,12 +73,24 @@ export function PlacementQuiz({ sessionId, onFinished }: Props) {
       setQuestion(res.question);
       setNumber(res.questionNumber);
       setProgress(res.progress);
+      setPlays(0);
       startedAt.current = Date.now();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo falló al enviar la respuesta');
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Locuta lo que hay que escuchar. Se cuenta cuántas veces se reprodujo: en
+   * el IELTS real el audio suena UNA vez, así que se avisa a partir de la
+   * segunda en vez de bloquearlo — es una nivelación, no el examen.
+   */
+  function speak() {
+    if (!question?.audioText) return;
+    setPlays((n) => n + 1);
+    void voice.speak(question.audioText, 'en');
   }
 
   if (error) {
@@ -104,9 +119,13 @@ export function PlacementQuiz({ sessionId, onFinished }: Props) {
 
       <p className="text-2xl font-medium text-balance">{question.prompt}</p>
 
-      {question.audioUrl && (
-        // eslint-disable-next-line jsx-a11y/media-has-caption -- es el audio a evaluar
-        <audio controls src={question.audioUrl} className="w-full" />
+      {(question.audioUrl || question.audioText) && (
+        <ListenButton
+          audioUrl={question.audioUrl}
+          audioText={question.audioText}
+          onPlay={speak}
+          speaking={voice.status === 'speaking'}
+        />
       )}
 
       <div className="flex flex-col gap-3">
@@ -131,3 +150,42 @@ const SKILL_LABEL: Record<PlacementQuestion['skill'], string> = {
   VOCABULARY: 'Vocabulario',
   LISTENING: 'Comprensión oral',
 };
+
+/**
+ * El botón de escuchar. Si hay grabación se reproduce; si no, se locuta el
+ * texto con la voz del navegador.
+ */
+function ListenButton({
+  audioUrl,
+  audioText,
+  onPlay,
+  speaking,
+}: {
+  audioUrl: string | null;
+  audioText: string | null;
+  onPlay: () => void;
+  speaking: boolean;
+}) {
+  // Las grabaciones reales llevan su reproductor nativo, que ya trae controles
+  // de volumen y posición.
+  if (audioUrl?.startsWith('http')) {
+    // eslint-disable-next-line jsx-a11y/media-has-caption -- es el audio a evaluar
+    return <audio controls src={audioUrl} className="w-full" />;
+  }
+
+  if (!audioText) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={onPlay}
+      disabled={speaking}
+      className="flex items-center justify-center gap-3 rounded-xl border-2 border-robin-500 px-6 py-4 font-semibold text-robin-600 transition hover:bg-robin-50 disabled:opacity-60 dark:hover:bg-white/5"
+    >
+      <span className="text-2xl" aria-hidden>
+        {speaking ? '🔊' : '▶️'}
+      </span>
+      {speaking ? 'Escuchando…' : 'Escuchar'}
+    </button>
+  );
+}

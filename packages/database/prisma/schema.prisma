@@ -448,7 +448,14 @@ model PlacementQuestion {
   cefrHint   CefrLevel
 
   prompt   String
+  /// Grabación real, cuando la haya.
   audioUrl String?
+  /// Lo que se escucha, como texto. La app lo locuta con la voz del navegador.
+  ///
+  /// Grabar 45 clips de listening son semanas de trabajo; leerlos con síntesis
+  /// de voz mide igual de bien la comprensión y funciona hoy. Si hay `audioUrl`
+  /// manda la grabación.
+  audioText String?
   /// [{ id: 'a', text: '...' }, ...]
   options  Json
   correctOption String

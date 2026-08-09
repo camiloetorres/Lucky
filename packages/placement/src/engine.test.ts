@@ -96,10 +96,25 @@ describe('reglas de parada frente al suelo teórico de Rasch', () => {
     expect(result.standardError).toBeGreaterThan(DEFAULT_CONFIG.relaxedSe);
   });
 
-  it('con CALIBRATED_CONFIG sí puede terminar antes de 18', () => {
+  it('con CALIBRATED_CONFIG el test sí termina antes del máximo', () => {
     const { result } = runPlacement(BANK, deterministicLearner(0.4), CALIBRATED_CONFIG, seededRng(7));
-    expect(result.questionCount).toBeGreaterThanOrEqual(CALIBRATED_CONFIG.relaxedAfter);
-    expect(result.questionCount).toBeLessThan(18);
+
+    // Lo que importa es que la regla de parada se cumpla de verdad, no el
+    // número exacto: con DEFAULT_CONFIG nunca se cumplía y el test siempre
+    // agotaba el máximo.
+    expect(result.questionCount).toBeGreaterThanOrEqual(CALIBRATED_CONFIG.minQuestions);
+    expect(result.questionCount).toBeLessThan(CALIBRATED_CONFIG.maxQuestions);
+  });
+
+  it('los umbrales de CALIBRATED_CONFIG sí son alcanzables', () => {
+    // Es la diferencia con DEFAULT_CONFIG: allí el umbral quedaba por debajo
+    // del suelo teórico y por eso no se cumplía nunca.
+    expect(CALIBRATED_CONFIG.targetSe).toBeGreaterThan(
+      minAchievableSe(CALIBRATED_CONFIG.maxQuestions),
+    );
+    expect(CALIBRATED_CONFIG.relaxedSe).toBeGreaterThan(
+      minAchievableSe(CALIBRATED_CONFIG.relaxedAfter),
+    );
   });
 });
 

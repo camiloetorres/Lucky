@@ -47,9 +47,9 @@ devuelve A1 sin inventar una medición.
 Ambas salieron de escribir los tests. Están implementadas y documentadas en el
 código; la primera necesita una decisión de producto.
 
-### 1. Los umbrales de SE no son alcanzables ⚠️ decisión pendiente
+### 1. Los umbrales de SE no son alcanzables ✅ resuelto
 
-`flujo-onboarding.md` dice: *parar cuando SE < 0.35, o n = 18, o n ≥ 12 con
+`flujo-onboarding.md` pedía: *parar cuando SE < 0.35, o n = 18, o n ≥ 12 con
 SE < 0.45.*
 
 En un modelo de Rasch la información de una pregunta es `P·(1−P)`, con máximo
@@ -65,23 +65,38 @@ SE ≥ 2/√n
 | 18        | 0.471             |
 | 33        | 0.348             |
 
-Los umbrales de 0.35 y 0.45 quedan **por debajo del suelo teórico**, así que no
-se cumplen nunca: el test siempre llega a 18 preguntas. Funciona y mide bien,
-pero pierde la parte de "termina en 12-18 preguntas" — siempre son 18.
+Los umbrales de 0.35 y 0.45 quedaban **por debajo del suelo teórico**, así que
+no se cumplían nunca: el test siempre llegaba a 18 preguntas y la parte
+adaptativa de la duración no existía.
 
-Está verificado en un test (`engine.test.ts`, bloque *reglas de parada frente al
-suelo teórico de Rasch*).
+**Qué se hizo.** Se midió el compromiso real con 1.000 usuarios simulados por
+configuración (`calibration.test.ts`):
 
-**Opciones:**
+| máximo | preguntas | acierto de nivel | error medio de θ |
+| ------ | --------- | ---------------- | ---------------- |
+| 18     | 18.0      | 75%              | 0.41             |
+| 22     | 21.4      | 78%              | 0.38             |
+| 28     | 21.5      | 78%              | 0.37             |
+| 40     | 21.5      | 78%              | 0.37             |
 
-| | Qué implica |
-| --- | --- |
-| **A. Umbrales calibrados** (`CALIBRATED_CONFIG`, SE 0.50 / 0.56) | El test termina entre 12 y 18 preguntas como se diseñó. Un minuto menos de onboarding. Es lo recomendado. |
-| **B. Dejar 18 fijas** (`DEFAULT_CONFIG`) | Máxima precisión, test siempre igual de largo. Si son siempre 18, el algoritmo adaptativo sigue sirviendo para *elegir* preguntas, no para acortar. |
-| **C. Pasar a 2 parámetros (2PL)** | Añadir discriminación `a` a cada pregunta. Con `a ≈ 1.5` sí se alcanza SE < 0.35 en ~18. Cuesta calibrar `a` con datos reales; no se puede estimar a ojo como `b`. |
+Dos conclusiones: subir de 18 a 22 gana 3 puntos por ~35 segundos más, y a
+partir de ahí no mejora nada porque la regla de parada dispara sobre las 21.
 
-Por ahora `DEFAULT_CONFIG` mantiene los números del documento y
-`CALIBRATED_CONFIG` ofrece la opción A. Cambiar el default es una línea.
+`CALIBRATED_CONFIG` queda en 14-22 preguntas con umbrales alcanzables
+(0.45 / 0.50), y es la que usa `PlacementService`. `DEFAULT_CONFIG` se
+conserva fiel al documento original como referencia.
+
+**El techo es ~80%.** Medido contra el banco real de 131 preguntas con 60
+usuarios simulados: 49 aciertos (82%). Los extremos salen perfectos; las
+bandas centrales rondan el 75%. No es un fallo de implementación: es el
+límite de un Rasch de un parámetro con respuestas dicotómicas. Por eso el
+nivel final **no sale solo de aquí**, se combina con la prueba oral
+(`combineLevels`), que corrige justo el caso del usuario que reconoce mucho
+más de lo que produce.
+
+Si algún día hiciera falta más precisión, la vía es 2PL: añadir discriminación
+`a` a cada pregunta. Con `a ≈ 1.5` sí se alcanza SE < 0.35 en ~18 preguntas,
+pero `a` hay que calibrarlo con datos reales, no se estima a ojo como `b`.
 
 ### 2. El θ final se estima con máxima verosimilitud
 

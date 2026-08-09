@@ -210,6 +210,8 @@ export interface PlacementQuestion {
   skill: 'GRAMMAR' | 'VOCABULARY' | 'LISTENING';
   prompt: string;
   audioUrl: string | null;
+  /** Lo que hay que escuchar. Se locuta si no hay grabación. */
+  audioText: string | null;
   options: Array<{ id: string; text: string }>;
 }
 

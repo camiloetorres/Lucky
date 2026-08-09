@@ -8,7 +8,7 @@ import {
   type PlacementTest,
 } from '@prisma/client';
 import {
-  DEFAULT_CONFIG,
+  CALIBRATED_CONFIG,
   beginnerResult,
   buildResult,
   createState,
@@ -30,6 +30,8 @@ export interface PublicQuestion {
   skill: SkillType;
   prompt: string;
   audioUrl: string | null;
+  /** Lo que hay que escuchar. La app lo locuta si no hay grabación. */
+  audioText: string | null;
   options: Array<{ id: string; text: string }>;
 }
 
@@ -49,7 +51,7 @@ export class PlacementService {
       data: {
         sessionId,
         userId,
-        theta: DEFAULT_CONFIG.initialTheta,
+        theta: CALIBRATED_CONFIG.initialTheta,
         status: PlacementTestStatus.IN_PROGRESS,
       },
     });
@@ -61,7 +63,7 @@ export class PlacementService {
       });
     }
 
-    const question = await this.pickNext(test, createState(DEFAULT_CONFIG));
+    const question = await this.pickNext(test, createState(CALIBRATED_CONFIG));
     if (!question) throw new BadRequestException('No hay preguntas disponibles en el banco');
 
     return { testId: test.id, question: this.toPublic(question), questionNumber: 1 };
@@ -88,7 +90,7 @@ export class PlacementService {
     const state = await this.loadState(testId, test.theta);
     const isCorrect = question.correctOption === selectedOption;
 
-    const outcome = recordAnswer(state, this.toItem(question), isCorrect, DEFAULT_CONFIG);
+    const outcome = recordAnswer(state, this.toItem(question), isCorrect, CALIBRATED_CONFIG);
 
     await this.prisma.$transaction([
       this.prisma.placementAnswer.create({
@@ -122,7 +124,7 @@ export class PlacementService {
       }),
     ]);
 
-    const next = shouldStop(outcome.state, DEFAULT_CONFIG)
+    const next = shouldStop(outcome.state, CALIBRATED_CONFIG)
       ? null
       : await this.pickNext(test, outcome.state);
 
@@ -137,7 +139,7 @@ export class PlacementService {
       questionNumber: outcome.state.answers.length + 1,
       // Progreso aproximado: el total real varía porque el test es adaptativo.
       // La UX pide barra sin número exacto de preguntas.
-      progress: Math.min(0.95, outcome.state.answers.length / DEFAULT_CONFIG.maxQuestions),
+      progress: Math.min(0.95, outcome.state.answers.length / CALIBRATED_CONFIG.maxQuestions),
     };
   }
 
@@ -164,7 +166,7 @@ export class PlacementService {
    * cuánta gente elige esta rama.
    */
   async skipAsBeginner(sessionId: string) {
-    const result = beginnerResult(DEFAULT_CONFIG);
+    const result = beginnerResult(CALIBRATED_CONFIG);
 
     const test = await this.prisma.placementTest.create({
       data: {
@@ -191,7 +193,7 @@ export class PlacementService {
 
   /** Cierra el test y guarda el nivel calculado por el motor. */
   private async finish(testId: string, state: PlacementState) {
-    const result = buildResult(state, DEFAULT_CONFIG);
+    const result = buildResult(state, CALIBRATED_CONFIG);
 
     const test = await this.prisma.placementTest.update({
       where: { id: testId },
@@ -230,7 +232,7 @@ export class PlacementService {
       include: { question: { select: { skill: true, difficulty: true } } },
     });
 
-    const state = createState(DEFAULT_CONFIG);
+    const state = createState(CALIBRATED_CONFIG);
     state.theta = theta;
     state.answers = answers.map((a) => ({
       itemId: a.questionId,
@@ -255,7 +257,7 @@ export class PlacementService {
       pool.map((q) => ({ id: q.id, skill: q.skill as PlacementSkill, difficulty: q.difficulty })),
       state.theta,
       state.answers,
-      DEFAULT_CONFIG,
+      CALIBRATED_CONFIG,
     );
     if (!item) return null;
 
@@ -279,6 +281,7 @@ export class PlacementService {
       skill: q.skill,
       prompt: q.prompt,
       audioUrl: q.audioUrl,
+      audioText: q.audioText,
       options: q.options as Array<{ id: string; text: string }>,
     };
   }

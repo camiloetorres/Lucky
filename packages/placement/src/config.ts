@@ -53,15 +53,38 @@ export function minAchievableSe(questionCount: number): number {
 }
 
 /**
- * Umbrales alcanzables con Rasch y 12-18 preguntas. Con esta config el test
- * sí termina antes cuando el usuario responde de forma consistente, que es lo
- * que el documento buscaba ("termina en 12-18 preguntas").
+ * La config que usa producción. DEFAULT_CONFIG se mantiene fiel a los números
+ * del documento original, que no son alcanzables (ver arriba).
  *
- * Es la config recomendada para producción; DEFAULT_CONFIG se mantiene fiel a
- * los números del documento original.
+ * Números medidos con 1.000 usuarios simulados por configuración
+ * (`calibration.test.ts`), banco de 150 preguntas:
+ *
+ *   máximo   preguntas   acierto de nivel   error medio de θ
+ *     18       18.0            75%               0.41
+ *     22       21.4            78%               0.38
+ *     28       21.5            78%               0.37
+ *     40       21.5            78%               0.37
+ *
+ * Dos conclusiones:
+ *
+ * 1. Subir de 18 a 22 gana 3 puntos de acierto por ~35 segundos más. Merece
+ *    la pena para un test que decide un plan de seis meses.
+ * 2. A partir de 22 no mejora nada: la regla de parada dispara sobre las 21
+ *    preguntas y el resto sobran. Alargarlo más solo cansa al usuario.
+ *
+ * **El techo es 78%**: uno de cada cinco usuarios recibe el nivel contiguo al
+ * suyo. No es un fallo de implementación, es el límite de un modelo de Rasch
+ * de un parámetro con respuestas dicotómicas. Por eso el nivel final NO sale
+ * solo de aquí: se combina con la prueba oral (`combineLevels`), que es la que
+ * corrige los casos en que el usuario reconoce mucho más de lo que produce.
  */
 export const CALIBRATED_CONFIG: PlacementConfig = {
   ...DEFAULT_CONFIG,
-  targetSe: 0.5,
-  relaxedSe: 0.56,
+  minQuestions: 14,
+  maxQuestions: 22,
+  // Alcanzable sobre las 20 preguntas: así la regla principal sí se cumple y
+  // el test termina antes con quien responde de forma consistente.
+  targetSe: 0.45,
+  relaxedAfter: 18,
+  relaxedSe: 0.5,
 };

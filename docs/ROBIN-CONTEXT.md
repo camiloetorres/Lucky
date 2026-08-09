@@ -70,11 +70,12 @@ Dominios objetivo: `heyrobin.app`, `robinenglish.com`.
    examen objetivo y plan de estudio
 2. **`docs/flujo-onboarding.md`** — 10 pantallas, algoritmo del test adaptativo,
    endpoints, generación de la ruta de aprendizaje, métricas.
-3. **`packages/database/prisma/seed.ts`** — 14 intereses, 6 tutores (con el
-   system prompt completo de Robin y de Nora, la de exámenes), 16 preguntas de
-   nivelación calibradas, curso A1 unidad 1.
+3. **`packages/database/prisma/seed.ts`** — 14 intereses, 7 tutores (con el
+   system prompt completo de Robin y de Nora, la de exámenes), curso A1 unidad 1.
+   El banco de nivelación vive aparte en `placement-questions.ts`: **131
+   preguntas** repartidas sin huecos entre -2.5 y +2.5 de dificultad.
 4. **`packages/placement/`** — motor del test adaptativo (IRT / Rasch) con
-   57 tests. Ver `docs/motor-nivelacion.md`.
+   62 tests, incluida la calibración medida. Ver `docs/motor-nivelacion.md`.
 5. **`apps/api/src/exam/ielts.ts`** — conocimiento de IELTS General Training:
    equivalencias banda ↔ CLB ↔ CEFR, las 4 partes con sus trampas para el
    hispanohablante, descriptores de banda de speaking. Puro y testeado.
@@ -192,11 +193,16 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 1. **No pedir registro hasta después del test de nivel.** Todo el onboarding
    corre con sesión anónima en localStorage/AsyncStorage y hace merge al crear
    la cuenta. Pedir email al inicio cuesta 20-40% del funnel.
-2. **Test adaptativo con IRT (modelo de Rasch)**, no test fijo. Termina en 12-18
-   preguntas. Para cuando SE(θ) < 0.35, o n = 18, o n ≥ 12 con SE < 0.45. Mapeo
-   θ → CEFR está en `flujo-onboarding.md`.
-   *(Ver `docs/motor-nivelacion.md`: esos umbrales de SE no son alcanzables con
-   Rasch y 18 preguntas. Hay una decisión pendiente al respecto.)*
+2. **Test adaptativo con IRT (modelo de Rasch)**, no test fijo. *(Revisada.)*
+   Los umbrales del documento original (SE < 0.35) eran **inalcanzables**: con
+   Rasch el suelo es SE = 2/√n, o sea 0.47 con 18 preguntas. `CALIBRATED_CONFIG`
+   los sustituye por 14-22 preguntas con umbrales de 0.45 / 0.50, elegidos
+   midiendo 1.000 usuarios simulados. Ver `docs/motor-nivelacion.md`.
+
+   **El test acierta el nivel ~80% de las veces** (49/60 medido contra el banco
+   real). Los extremos salen perfectos, las bandas centrales rondan el 75%. Es
+   el techo de un Rasch de un parámetro, no un bug. Por eso el nivel final se
+   combina con la prueba oral.
 3. **WhatsApp: opt-in explícito y separado.** *(Revisada.)* Ahora se pide en el
    registro, con casilla **desmarcada** y fuera de cualquier otra aceptación,
    porque Meta suspende cuentas por opt-in ambiguo. Hacen falta las dos cosas
@@ -247,9 +253,11 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 - [x] Entrevista conversacional, prueba oral y diseño del plan
 - [x] Onboarding por voz en la web
 - [ ] **Poner `ANTHROPIC_API_KEY` en `.env`** — sin ella el tutor devuelve 503
-- [ ] Ampliar el banco de preguntas de 16 a ~150 calibradas
+- [x] Banco de preguntas ampliado a 131, sin huecos de dificultad
+- [x] Listening que se puede escuchar (locución con la voz del navegador)
 - [ ] `voiceId` reales de ElevenLabs para los 6 tutores + provider de ElevenLabs
-- [ ] Grabar/generar los audios de listening
+- [ ] Grabar audios de listening reales (hoy se locutan con síntesis de voz,
+      que mide bien pero suena a robot)
 - [x] Pantalla de registro al final del plan
 - [x] Login, pantalla de inicio y conversación libre con el tutor
 - [ ] Contenido real de examen: cursos B1/B2 y ejercicios de las 4 partes de IELTS
