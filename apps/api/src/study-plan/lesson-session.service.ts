@@ -18,6 +18,7 @@ import {
   composeSystemPrompt,
   extractMarker,
   lessonPrompt,
+  lessonSegments,
 } from '../conversations/prompts';
 import { classifyError } from '../conversations/error-classifier';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -374,5 +375,8 @@ function toPublicItem(item: StudyPlanItem) {
     focusPoints: item.focusPoints,
     estimatedMinutes: item.estimatedMinutes,
     status: item.status,
+    // Los bloques de la clase, para que el usuario sepa qué le espera antes
+    // de empezar. Vacío en los formatos que no se parten (simulacros).
+    segments: lessonSegments(item.estimatedMinutes, item.kind),
   };
 }

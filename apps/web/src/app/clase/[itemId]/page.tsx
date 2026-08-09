@@ -155,19 +155,42 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
         </button>
       </header>
 
-      {/* El guion de la clase, a la vista: el usuario sabe qué va a cubrir y
-          cuándo va a terminar, en vez de una charla sin final. */}
-      {item && item.focusPoints.length > 0 && !done && (
-        <ul className="flex flex-wrap gap-1.5">
-          {item.focusPoints.map((point) => (
-            <li
-              key={point}
-              className="rounded-full bg-black/5 px-3 py-1 text-xs opacity-70 dark:bg-white/10"
-            >
-              {point}
-            </li>
-          ))}
-        </ul>
+      {/* Los tres bloques y el guion, a la vista: el usuario sabe qué va a
+          hacer y cuándo termina, en vez de una charla sin final. */}
+      {item && !done && (
+        <>
+          {item.segments.length > 0 && (
+            <ol className="flex gap-2">
+              {item.segments.map((segment) => (
+                <li
+                  key={segment.block}
+                  className="flex-1 rounded-xl border border-black/10 px-3 py-2 text-center dark:border-white/15"
+                >
+                  <span className="block text-lg" aria-hidden>
+                    {BLOCK_ICON[segment.block]}
+                  </span>
+                  <span className="block text-xs font-semibold">
+                    {BLOCK_LABEL[segment.block]}
+                  </span>
+                  <span className="block text-xs opacity-50">{segment.minutes} min</span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {item.focusPoints.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {item.focusPoints.map((point) => (
+                <li
+                  key={point}
+                  className="rounded-full bg-black/5 px-3 py-1 text-xs opacity-70 dark:bg-white/10"
+                >
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {error && (
@@ -269,6 +292,18 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
     </main>
   );
 }
+
+const BLOCK_LABEL: Record<string, string> = {
+  GRAMMAR: 'Gramática',
+  READING: 'Lectura',
+  SPEAKING: 'Conversación',
+};
+
+const BLOCK_ICON: Record<string, string> = {
+  GRAMMAR: '📐',
+  READING: '📖',
+  SPEAKING: '🎤',
+};
 
 const KIND_LABEL: Record<string, string> = {
   VOCABULARY: 'Vocabulario',

@@ -179,6 +179,13 @@ QUÉ DEVUELVES (dos niveles de detalle, no uno)
 CÓMO SE CONSTRUYE EL PLAN
 - Una clase = una sesión de 10-20 minutos. Nada de bloques de una hora: el
   usuario dijo cuánto tiempo tiene y el plan tiene que caber ahí.
+- CADA clase se da en tres bloques: gramática, lectura y conversación, con el
+  tiempo repartido a partes iguales. El tipo que le pongas no es la única
+  actividad: es el eje del que tiran los tres bloques. Así que el título y los
+  puntos de foco tienen que servir para explicar una regla, para escribir un
+  texto corto y para hacerle hablar del mismo tema.
+  Los simulacros (MOCK_EXAM) y las tareas de escritura (WRITING) son la
+  excepción: esos no se parten.
 - Tres tipos de clase son obligatorios y se alternan: VOCABULARY, GRAMMAR y
   SPEAKING. Si hay examen, se suman LISTENING, READING, WRITING, EXAM_DRILL y
   un MOCK_EXAM cada 4 semanas.
@@ -233,6 +240,92 @@ CÓMO ENTRENAR
 
 /** Turnos de una clase. Con 15 minutos al día, más que esto no cabe. */
 export const LESSON_MAX_TURNS = 12;
+
+/**
+ * Los tres bloques de una clase normal.
+ *
+ * Antes cada clase era una sola actividad, y como el canal siempre es conversar,
+ * todas acababan sintiéndose igual: una charla. Partirla en tres bloques con
+ * modalidades distintas —leer, aplicar una regla, hablar— hace que se note la
+ * diferencia y cubre las tres destrezas en cada sesión.
+ */
+export const LESSON_BLOCKS = ['GRAMMAR', 'READING', 'SPEAKING'] as const;
+export type LessonBlock = (typeof LESSON_BLOCKS)[number];
+
+/** Minutos mínimos de un bloque: por debajo no da tiempo ni a plantearlo. */
+const MIN_BLOCK_MINUTES = 3;
+
+export interface LessonSegment {
+  block: LessonBlock;
+  minutes: number;
+}
+
+/**
+ * Reparte los minutos entre los tres bloques.
+ *
+ * Se reparte a partes iguales y el resto va al bloque que da nombre a la clase:
+ * una sesión titulada "Pasado simple" dedica el minuto extra a gramática. Así
+ * el título sigue significando algo aunque todas las clases cubran lo mismo.
+ */
+export function lessonSegments(minutes: number, kind: StudyItemKind): LessonSegment[] {
+  // Un simulacro o una clase de escritura no se parten: son formatos que solo
+  // tienen sentido enteros.
+  if (!SPLIT_KINDS.has(kind)) return [];
+
+  // Muy corta para tres bloques: se queda como estaba.
+  if (minutes < MIN_BLOCK_MINUTES * LESSON_BLOCKS.length) return [];
+
+  const base = Math.floor(minutes / LESSON_BLOCKS.length);
+  let extra = minutes - base * LESSON_BLOCKS.length;
+
+  const favourite = KIND_TO_BLOCK[kind];
+
+  return LESSON_BLOCKS.map((block) => {
+    // El bloque que da nombre a la clase se lleva los minutos sobrantes.
+    const bonus = block === favourite ? extra : 0;
+    extra -= bonus;
+    return { block, minutes: base + bonus };
+  });
+}
+
+/** Tipos de clase que se parten en tres bloques. */
+const SPLIT_KINDS = new Set<StudyItemKind>([
+  'VOCABULARY',
+  'GRAMMAR',
+  'SPEAKING',
+  'LISTENING',
+  'READING',
+]);
+
+/** A qué bloque se arrima cada tipo de clase. */
+const KIND_TO_BLOCK: Record<StudyItemKind, LessonBlock> = {
+  VOCABULARY: 'READING',
+  GRAMMAR: 'GRAMMAR',
+  SPEAKING: 'SPEAKING',
+  LISTENING: 'SPEAKING',
+  READING: 'READING',
+  WRITING: 'GRAMMAR',
+  EXAM_DRILL: 'READING',
+  MOCK_EXAM: 'READING',
+};
+
+/** Cómo se conduce cada bloque. */
+const BLOCK_STYLE: Record<LessonBlock, string> = {
+  GRAMMAR: `Explica UNA regla en español, en dos frases, comparándola con el
+  español cuando ayude ("en español dices X, en inglés no"). Luego 3 o 4 frases
+  para que las construya él enteras: nada de rellenar huecos. Corrige en el
+  momento, este bloque SÍ es para corregir.`,
+
+  READING: `Escribe tú un texto corto en inglés, de 4 a 8 líneas, sobre el tema
+  de la clase y con el nivel del usuario. Pégalo en el mensaje y haz 2 o 3
+  preguntas del formato del examen (incluida alguna True / False / Not Given).
+  Enséñale a localizar la respuesta en el texto, no a traducirlo entero.`,
+
+  SPEAKING: `Ahora habla él y tú escuchas. Pregunta y cállate. Si responde con
+  una frase, pídele dos más. Usa lo que acabáis de ver en los bloques
+  anteriores: la gracia es que lo aplique hablando. Corrige al cerrar el
+  bloque, no a media frase.`,
+};
 
 /**
  * Cómo se conduce cada tipo de clase.
@@ -305,6 +398,31 @@ export interface LessonContext {
  * diferencia a Robin: se aprende hablando.
  */
 export function lessonPrompt(lesson: LessonContext): string {
+  const segments = lessonSegments(lesson.minutes, lesson.kind);
+
+  const estructura =
+    segments.length > 0
+      ? `ESTRUCTURA DE LA CLASE (${lesson.minutes} min en tres bloques)
+
+${segments
+  .map(
+    (s, i) => `${i + 1}. ${BLOCK_LABEL[s.block]} — ${s.minutes} min
+   ${BLOCK_STYLE[s.block].trim()}`,
+  )
+  .join('\n\n')}
+
+CÓMO SE PASA DE UN BLOQUE A OTRO
+- Anuncia cada bloque en una línea corta antes de empezarlo ("Vamos con la
+  lectura"). El usuario tiene que notar que cambia la actividad.
+- No mezcles bloques. Termina uno y pasa al siguiente.
+- Los tres bloques giran sobre el MISMO tema, el de esta clase. La gramática
+  que explicas es la que aparece en el texto, y de eso es de lo que le haces
+  hablar al final.
+- Si el usuario se enrolla en un bloque, córtalo con cariño y avanza: el tiempo
+  de los otros dos no se le puede comer.`
+      : `CÓMO SE DA ESTA CLASE
+${LESSON_STYLE[lesson.kind]}`;
+
   return `MODO: CLASE DEL PLAN — semana ${lesson.weekNumber}
 
 LA CLASE DE HOY
@@ -315,19 +433,23 @@ LA CLASE DE HOY
 LO QUE HAY QUE CUBRIR (esto es el guion, no lo cambies)
 ${lesson.focusPoints.map((point) => `- ${point}`).join('\n')}
 
-CÓMO SE DA ESTA CLASE
-${LESSON_STYLE[lesson.kind]}
+${estructura}
 
 REGLAS DE LA CLASE
 - Arranca yendo al grano: una frase de qué vais a hacer y la primera actividad.
   Nada de presentaciones largas, ya os conocéis.
-- Un punto del guion por turno. No los amontones.
 - El usuario tiene que producir en cada turno. Si solo lee lo que escribes,
   no está aprendiendo nada.
-- Cuando hayas cubierto todos los puntos, cierra: dile en dos frases qué se
+- Cuando hayas cerrado el último bloque, remata: dile en dos frases qué se
   lleva de hoy y qué practicar. Termina con la marca literal [CLASE_COMPLETA]
   en una línea aparte. La app la usa para marcar la clase como hecha.`;
 }
+
+const BLOCK_LABEL: Record<LessonBlock, string> = {
+  GRAMMAR: 'GRAMÁTICA',
+  READING: 'LECTURA',
+  SPEAKING: 'CONVERSACIÓN',
+};
 
 // =============================================================================
 // COMPOSICIÓN

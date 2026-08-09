@@ -478,6 +478,11 @@ export const api = {
   },
 };
 
+export interface LessonSegment {
+  block: 'GRAMMAR' | 'READING' | 'SPEAKING';
+  minutes: number;
+}
+
 export interface LessonItem {
   id: string;
   weekNumber: number;
@@ -488,6 +493,8 @@ export interface LessonItem {
   focusPoints: string[];
   estimatedMinutes: number;
   status: string;
+  /** Los tres bloques de la clase. Vacío en los simulacros, que no se parten. */
+  segments: LessonSegment[];
 }
 
 export interface LessonStart {

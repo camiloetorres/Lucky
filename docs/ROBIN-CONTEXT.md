@@ -160,6 +160,22 @@ persona que no existe confunde sobre si el tutor es humano, y una de alguien
 real necesita derechos de imagen. `Tutor.imageUrl` sustituye la ilustración
 cuando haya arte definitivo; `Tutor.avatarKey` decide qué dibujo se pinta.
 
+## Cada clase son tres bloques
+
+Una clase de 15 minutos es **5 de gramática, 5 de lectura y 5 de conversación**
+(`lessonSegments`). Antes cada clase era una sola actividad, y como el canal
+siempre es conversar, todas acababan sintiéndose igual: una charla. Con los
+tres bloques cambia la modalidad dentro de la misma sesión y se cubren las tres
+destrezas cada día.
+
+Los tres bloques giran sobre el mismo tema: la regla que se explica es la que
+aparece en el texto, y de eso es de lo que se habla al final. El `kind` del
+ítem deja de ser la única actividad y pasa a ser el eje; se lleva los minutos
+sobrantes cuando la duración no es divisible entre tres.
+
+Los simulacros (`MOCK_EXAM`) y las tareas de escritura (`WRITING`) **no se
+parten**: solo tienen sentido enteros.
+
 ## Las clases del plan las da el tutor
 
 No hay contenido sembrado para casi ningún nivel (`StudyPlanItem.lessonId` es
