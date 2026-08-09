@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { HealthController } from './health/health.controller';
@@ -24,6 +25,8 @@ import { UsersModule } from './users/users.module';
       // El .env vive en la raíz del monorepo, compartido con Prisma y la web.
       envFilePath: path.join(__dirname, '..', '..', '..', '.env'),
     }),
+    // Los recordatorios de WhatsApp corren cada hora (ver RemindersService).
+    ScheduleModule.forRoot(),
     PrismaModule,
 
     // Onboarding: entrevista con el tutor → test adaptativo → prueba oral

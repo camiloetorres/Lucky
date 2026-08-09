@@ -125,6 +125,21 @@ El usuario nunca rellena un formulario para empezar. El flujo es:
 | `/clase/[itemId]` | Una clase del plan, conducida por el tutor.                     |
 | `/tutores`  | Elegir tutor: cara, acento y muestra de voz.                          |
 
+## Trabajos automáticos
+
+**Tareas diarias: perezosas, no por cron.** `ProgressService.ensureTodayTasks()`
+las crea cuando el usuario las mira o cuando estudia. Un cron a medianoche
+falla si el servidor estuvo caído, se descuadra con las zonas horarias y deja
+al usuario sin tareas justo el día que vuelve. Así se autorepara, y quien no
+abre la app no genera filas que nadie va a mirar.
+
+**Recordatorios: cron cada hora**, no diario (`RemindersService`). Cada usuario
+eligió a qué hora quiere que le escriban y vive en su zona horaria: un cron
+diario le mandaría el aviso a las 3 de la mañana a media base. Cada ejecución
+solo toca a quien, en SU hora local, es justo la hora que pidió. No se insiste
+al mismo usuario hasta pasados `DAYS_BETWEEN_REMINDERS` días, y hay tope de
+200 por ejecución para no dar un pico a Meta.
+
 ## Identidad
 
 El logo es una **guacamaya bandera** (*Ara macao*), la de la Amazonía
@@ -243,8 +258,7 @@ provider y `getVoiceProvider()` decide cuál. La UI no se toca.
 - [x] Guacamaya, tutores con acento e imagen, WhatsApp en el registro
 - [ ] **Credenciales de WhatsApp Cloud API** y plantillas aprobadas en Meta:
       sin eso los avisos se encolan pero no salen
-- [ ] Job diario que cree los `DailyTask` y dispare los recordatorios a los
-      usuarios que devuelve `findIdleUsers()`
+- [x] Tareas diarias que se recrean solas y cron horario de recordatorios
 - [ ] `voiceId` de ElevenLabs, incluido `en-ZA` para Thandi
 - [ ] Reproductor de lecciones y ejercicios (bloqueado por falta de contenido;
       mientras tanto la clase la da el tutor)

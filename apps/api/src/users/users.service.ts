@@ -1,11 +1,15 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { OnboardingStep, type User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProgressService } from '../progress/progress.service';
 import type { UpdateNotificationsDto } from './dto/users.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly progress: ProgressService,
+  ) {}
 
   /**
    * Paso [9]. WhatsApp requiere opt-in explícito y separado: Meta suspende
@@ -116,6 +120,10 @@ export class UsersService {
 
   /** Tareas del día para la pantalla principal. */
   async getDailyTasks(userId: string) {
+    // Se crean al mirarlas si aún no existen: así el usuario que vuelve tras
+    // una semana encuentra sus tareas de hoy, no las de la última vez.
+    await this.progress.ensureTodayTasks(userId);
+
     const today = new Date();
     const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 

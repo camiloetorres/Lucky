@@ -1,22 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   CefrLevel,
-  DailyTaskType,
   LessonType,
   ProgressStatus,
   SkillType,
   type Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { dailyTasksFor } from '../progress/progress.service';
 
 /** Cada cuántas lecciones se intercala una charla con el tutor. */
 const CONVERSATION_EVERY = 4;
 
 /** Cuántas lecciones de refuerzo se inyectan por habilidad rezagada. */
 const REINFORCEMENT_LESSONS = 3;
-
-/** Minutos que se asumen por lección al repartir la meta diaria. */
-const MINUTES_PER_LESSON = 5;
 
 @Injectable()
 export class LearningPathService {
@@ -156,25 +153,18 @@ export class LearningPathService {
     return result;
   }
 
-  /** Paso 6: tareas del día según el compromiso del paso [2]. */
+  /**
+   * Paso 6: tareas del día según el compromiso del paso [2].
+   *
+   * La forma de las tareas la define `dailyTasksFor` en ProgressService, que
+   * es quien las recrea cada día. Si se calculara aquí también, las metas del
+   * primer día y las del resto acabarían siendo distintas.
+   */
   async createDailyTasks(userId: string, dailyMinutesGoal: number): Promise<void> {
     const today = startOfDayUtc(new Date());
 
-    const tasks = [
-      {
-        type: DailyTaskType.MINUTES_STUDIED,
-        targetValue: dailyMinutesGoal,
-        xpReward: 10,
-      },
-      {
-        type: DailyTaskType.LESSONS_COMPLETED,
-        targetValue: Math.max(1, Math.round(dailyMinutesGoal / MINUTES_PER_LESSON)),
-        xpReward: 15,
-      },
-    ];
-
     await this.prisma.$transaction(
-      tasks.map((t) =>
+      dailyTasksFor(dailyMinutesGoal).map((t) =>
         this.prisma.dailyTask.upsert({
           where: { userId_date_type: { userId, date: today, type: t.type } },
           update: { targetValue: t.targetValue },

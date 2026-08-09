@@ -24,6 +24,25 @@ const XP_PER_MINUTE = 2;
 /** Suelo de XP: ninguna actividad terminada vale menos que esto. */
 const MIN_XP = 10;
 
+/** Minutos que se asumen por clase al repartir la meta diaria. */
+const MINUTES_PER_LESSON = 5;
+
+/** Las dos tareas del día, calculadas desde el compromiso del usuario. */
+export function dailyTasksFor(dailyMinutesGoal: number) {
+  return [
+    {
+      type: DailyTaskType.MINUTES_STUDIED,
+      targetValue: dailyMinutesGoal,
+      xpReward: 10,
+    },
+    {
+      type: DailyTaskType.LESSONS_COMPLETED,
+      targetValue: Math.max(1, Math.round(dailyMinutesGoal / MINUTES_PER_LESSON)),
+      xpReward: 15,
+    },
+  ];
+}
+
 /** Cuánto XP vale una clase del plan según lo que dura. */
 export function lessonXp(minutes: number): number {
   return Math.max(MIN_XP, Math.round(minutes * XP_PER_MINUTE));
@@ -48,6 +67,9 @@ export class ProgressService {
   }): Promise<ActivityResult> {
     const { userId, xp, minutes, completedCount = 1, closeOnboarding = true } = params;
 
+    // Las tareas de hoy pueden no existir todavía: se crean al vuelo.
+    await this.ensureTodayTasks(userId);
+
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
@@ -70,6 +92,36 @@ export class ProgressService {
       longestStreak: streak.longestStreak,
       streakExtended: streak.extended,
     };
+  }
+
+  /**
+   * Crea las tareas de hoy si no existen.
+   *
+   * Se hace al vuelo y no con un cron a medianoche: un cron falla si el
+   * servidor estuvo caído, se descuadra con las zonas horarias y deja al
+   * usuario sin tareas justo el día que vuelve. Así se autorepara, y quien no
+   * abre la app tampoco genera filas que nadie va a mirar.
+   */
+  async ensureTodayTasks(userId: string): Promise<void> {
+    const date = today();
+
+    const existing = await this.prisma.dailyTask.count({ where: { userId, date } });
+    if (existing > 0) return;
+
+    const goal = await this.prisma.userGoal.findUnique({
+      where: { userId },
+      select: { dailyMinutesGoal: true },
+    });
+
+    await this.prisma.dailyTask.createMany({
+      data: dailyTasksFor(goal?.dailyMinutesGoal ?? 10).map((task) => ({
+        userId,
+        date,
+        ...task,
+      })),
+      // Dos peticiones a la vez podrían intentar crearlas las dos.
+      skipDuplicates: true,
+    });
   }
 
   /**
