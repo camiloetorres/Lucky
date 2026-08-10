@@ -23,6 +23,11 @@ class PreviewPlanDto {
   sessionId!: string;
 }
 
+class AdoptPlanDto {
+  @IsString()
+  sessionId!: string;
+}
+
 class LessonMessageDto {
   @IsString()
   @MinLength(1)
@@ -63,6 +68,17 @@ export class StudyPlanController {
   @UseGuards(JwtAuthGuard)
   generate(@CurrentUser() user: User) {
     return this.studyPlan.generate(user.id);
+  }
+
+  /**
+   * Para quien creó la cuenta ya y hace el test de nivel más tarde: adopta
+   * el plan de esa sesión anónima (ya vista con `/study-plan/preview`) en
+   * la cuenta que ya tiene, sin volver a registrarse.
+   */
+  @Post('adopt')
+  @UseGuards(JwtAuthGuard)
+  adopt(@CurrentUser() user: User, @Body() dto: AdoptPlanDto) {
+    return this.studyPlan.adoptSessionForUser(user.id, dto.sessionId);
   }
 
   @Get()

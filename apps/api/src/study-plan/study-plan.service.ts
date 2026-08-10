@@ -230,6 +230,48 @@ export class StudyPlanService {
     });
   }
 
+  /**
+   * Adopta el plan de una sesión anónima en una cuenta que YA existe — para
+   * quien creó la cuenta rápido (sin pasar por el onboarding) y hace el test
+   * de nivel más tarde. Es el mismo camino que usa `register()` para
+   * adoptar el plan, pero deliberadamente más angosto: NO regenera la ruta
+   * de aprendizaje ni vuelve a aterrizar al usuario en el mapa del juego,
+   * porque esos ya existen desde el registro y no hay motivo para tocarlos
+   * solo porque ahora se sabe el nivel real. Sí actualiza `currentLevel` —
+   * para eso se hizo el test — y migra el test/la prueba oral/las
+   * conversaciones de la sesión anónima a la cuenta, igual que `register()`.
+   */
+  async adoptSessionForUser(userId: string, sessionId: string) {
+    const session = await this.prisma.onboardingSession.findUnique({ where: { id: sessionId } });
+    if (!session) throw new NotFoundException('Sesión de onboarding no encontrada');
+
+    const snapshot = parseSnapshot(session.planPreview);
+    if (!snapshot) {
+      throw new BadRequestException('Esta sesión todavía no tiene un plan generado');
+    }
+
+    const plan = await this.adoptFromSession(userId, session.planPreview);
+    if (!plan) {
+      throw new BadRequestException('No se pudo guardar el plan');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { currentLevel: snapshot.startLevel },
+      }),
+      this.prisma.placementTest.updateMany({ where: { sessionId }, data: { userId } }),
+      this.prisma.speakingAssessment.updateMany({ where: { sessionId }, data: { userId } }),
+      this.prisma.conversation.updateMany({ where: { sessionId }, data: { userId } }),
+      this.prisma.onboardingSession.update({
+        where: { id: sessionId },
+        data: { userId, mergedAt: new Date() },
+      }),
+    ]);
+
+    return { planSaved: true, level: snapshot.startLevel };
+  }
+
   /** El plan vigente, agrupado por semana, que es como lo ve el usuario. */
   async getActive(userId: string) {
     const plan = await this.prisma.studyPlan.findFirst({
