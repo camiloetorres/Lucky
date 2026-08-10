@@ -26,3 +26,6 @@ Thumbs.db
 
 # Libros de referencia: pesan 30 MB y no son código.
 *.pdf
+
+# Foto de husky de un tercero, con marca de agua. No es nuestra y no se usa.
+Logo_lucky.png
