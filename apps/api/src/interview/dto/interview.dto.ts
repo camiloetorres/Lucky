@@ -5,7 +5,7 @@ export class StartInterviewDto {
   @IsString()
   sessionId!: string;
 
-  /** Tutor elegido. Si no viene, arranca Robin, el de la marca. */
+  /** Tutor elegido. Si no viene, arranca Lucky, el de la marca. */
   @IsOptional()
   @IsString()
   tutorSlug?: string;

@@ -1,5 +1,5 @@
 /**
- * Cliente de la API de Robin.
+ * Cliente de la API de Lucky.
  *
  * Todo el onboarding corre con la sesión anónima guardada en localStorage: no
  * se pide cuenta hasta que el usuario ya tiene su plan delante.
@@ -7,9 +7,38 @@
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-const SESSION_KEY = 'robin.sessionId';
-const ACCESS_KEY = 'robin.accessToken';
-const REFRESH_KEY = 'robin.refreshToken';
+const SESSION_KEY = 'lucky.sessionId';
+const ACCESS_KEY = 'lucky.accessToken';
+const REFRESH_KEY = 'lucky.refreshToken';
+
+/**
+ * Arrastra la sesión guardada con el nombre viejo.
+ *
+ * Cambiar la clave de localStorage habría echado a la calle a todo el que
+ * tuviera la sesión abierta, y a mitad del onboarding le habría borrado el
+ * avance sin cuenta donde recuperarlo. Se corre una vez por carga y se puede
+ * borrar cuando ya nadie tenga claves `robin.*`, calculando por la caducidad
+ * del refresh token.
+ */
+function migrarClavesDeRobin(): void {
+  if (typeof window === 'undefined') return;
+
+  for (const [viejo, nuevo] of [
+    ['robin.sessionId', SESSION_KEY],
+    ['robin.accessToken', ACCESS_KEY],
+    ['robin.refreshToken', REFRESH_KEY],
+  ]) {
+    const valor = window.localStorage.getItem(viejo!);
+    if (valor === null) continue;
+    // Si ya hay sesión nueva, la vieja sobra: se descarta sin pisar nada.
+    if (window.localStorage.getItem(nuevo!) === null) {
+      window.localStorage.setItem(nuevo!, valor);
+    }
+    window.localStorage.removeItem(viejo!);
+  }
+}
+
+migrarClavesDeRobin();
 
 export class ApiError extends Error {
   constructor(

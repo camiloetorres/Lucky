@@ -128,7 +128,7 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
         <button
           type="button"
           onClick={() => router.push('/inicio')}
-          className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+          className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Volver a mi plan
         </button>
@@ -140,7 +140,7 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-5 px-5 py-6">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-robin-600">
+          <p className="text-xs font-semibold text-sled">
             {item ? `SEMANA ${item.weekNumber} · ${KIND_LABEL[item.kind] ?? item.kind}` : 'CLASE'}
           </p>
           <p className="text-lg font-semibold">{item?.titleEs ?? 'Cargando…'}</p>
@@ -224,7 +224,7 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
                 <p>
                   <span className="text-red-600 line-through">{correction.original}</span>{' '}
                   <span aria-hidden>→</span>{' '}
-                  <span className="font-semibold text-robin-600">{correction.corrected}</span>
+                  <span className="font-semibold text-sled">{correction.corrected}</span>
                 </p>
                 <p className="mt-1 opacity-70">{correction.ruleEs}</p>
               </li>
@@ -234,7 +234,7 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
       )}
 
       {done ? (
-        <section className="rounded-2xl border-2 border-robin-500 bg-robin-50/50 p-6 text-center dark:bg-white/5">
+        <section className="rounded-2xl border-2 border-ice bg-sky-top/50 p-6 text-center dark:bg-white/5">
           <span className="text-4xl" aria-hidden>
             ✅
           </span>
@@ -245,7 +245,7 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
           <button
             type="button"
             onClick={() => router.push('/inicio')}
-            className="mt-5 w-full rounded-full bg-robin-500 px-6 py-4 font-semibold text-white transition hover:bg-robin-600"
+            className="mt-5 w-full rounded-full bg-sled px-6 py-4 font-semibold text-white transition hover:bg-sled-dark"
           >
             Volver a mi plan
           </button>
@@ -276,12 +276,12 @@ export default function ClasePage({ params }: { params: Promise<{ itemId: string
                     : 'Tu navegador no puede escuchar: escribe aquí'
                 }
                 aria-label="Tu respuesta"
-                className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+                className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
               />
               <button
                 type="submit"
                 disabled={busy || !typed.trim()}
-                className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white disabled:opacity-40"
+                className="rounded-full bg-sled px-6 py-3 font-semibold text-white disabled:opacity-40"
               >
                 Enviar
               </button>

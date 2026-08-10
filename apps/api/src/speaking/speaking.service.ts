@@ -27,7 +27,7 @@ import { bandToCefr, overallSpeakingBand } from '../exam/ielts';
 import { PrismaService } from '../prisma/prisma.service';
 import { SPEAKING_SCHEMA, type SpeakingExtraction } from './speaking.schema';
 
-const DEFAULT_TUTOR_SLUG = 'robin';
+const DEFAULT_TUTOR_SLUG = 'lucky';
 const HISTORY_WINDOW = 24;
 
 @Injectable()

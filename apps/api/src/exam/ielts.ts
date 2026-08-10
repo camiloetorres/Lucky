@@ -259,7 +259,7 @@ export const CANADA_TARGETS_ES: ReadonlyArray<{
 // UTILIDADES PARA EL PLAN
 // =============================================================================
 
-/** IELTS mide 4 destrezas; el schema de Robin tiene 6. Este es el puente. */
+/** IELTS mide 4 destrezas; el schema de Lucky tiene 6. Este es el puente. */
 export function ieltsSkillToSkillType(skill: IeltsSkill): SkillType {
   return skill as SkillType;
 }

@@ -37,7 +37,7 @@ export const IDLE_DAYS_BEFORE_REMINDER = 3;
 /**
  * WhatsApp no se ofrece el primer día: Meta penaliza los opt-in masivos que
  * luego nadie usa, y el usuario que acaba de registrarse todavía no tiene nada
- * que contar. Ver ROBIN-CONTEXT, decisión 3.
+ * que contar. Ver LUCKY-CONTEXT, decisión 3.
  */
 export const DAYS_BEFORE_FIRST_WHATSAPP = 1;
 

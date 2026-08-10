@@ -61,7 +61,7 @@ function MultipleChoice({ exercise, onAnswer, disabled }: ExerciseProps) {
         const mine = option.id === picked;
 
         let state = 'border-black/10 dark:border-white/15';
-        if (answered && isRight) state = 'border-robin-500 bg-robin-50 dark:bg-robin-500/15';
+        if (answered && isRight) state = 'border-ice bg-sky-top dark:bg-ice/15';
         else if (mine) state = 'border-red-500 bg-red-50 dark:bg-red-500/15';
         else if (answered) state = 'border-black/10 opacity-40 dark:border-white/15';
 
@@ -75,7 +75,7 @@ function MultipleChoice({ exercise, onAnswer, disabled }: ExerciseProps) {
               onAnswer({ isCorrect: isRight, response: option.id });
             }}
             className={`rounded-xl border px-5 py-4 text-left text-lg transition ${state} ${
-              answered ? '' : 'hover:border-robin-500 hover:bg-robin-50 dark:hover:bg-white/5'
+              answered ? '' : 'hover:border-sled hover:bg-sky-top dark:hover:bg-white/5'
             }`}
           >
             {option.text}
@@ -110,7 +110,7 @@ function FillBlank({ exercise, onAnswer, disabled }: ExerciseProps) {
           disabled={disabled}
           autoFocus
           aria-label="Palabra que falta"
-          className="mx-1 w-40 border-b-2 border-robin-500 bg-transparent px-2 text-center outline-none"
+          className="mx-1 w-40 border-b-2 border-ice bg-transparent px-2 text-center outline-none"
         />
         {after}
       </p>
@@ -141,7 +141,7 @@ function Translate({ exercise, onAnswer, disabled }: ExerciseProps) {
         autoFocus
         placeholder="Escribe tu traducción"
         aria-label="Tu traducción"
-        className="rounded-xl border border-black/10 px-4 py-4 text-lg outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+        className="rounded-xl border border-black/10 px-4 py-4 text-lg outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
       />
       <Submit disabled={disabled || !value.trim()} />
     </form>
@@ -167,7 +167,7 @@ function ListenType({ exercise, onAnswer, disabled }: ExerciseProps) {
         type="button"
         onClick={() => void voice.speak(data.answer, 'en')}
         disabled={voice.status === 'speaking'}
-        className="flex items-center justify-center gap-3 rounded-xl border-2 border-robin-500 px-6 py-5 font-semibold text-robin-600 transition hover:bg-robin-50 disabled:opacity-60 dark:hover:bg-white/5"
+        className="flex items-center justify-center gap-3 rounded-xl border-2 border-ice px-6 py-5 font-semibold text-sled transition hover:bg-sky-top disabled:opacity-60 dark:hover:bg-white/5"
       >
         <span className="text-2xl" aria-hidden>
           {voice.status === 'speaking' ? '🔊' : '▶️'}
@@ -181,7 +181,7 @@ function ListenType({ exercise, onAnswer, disabled }: ExerciseProps) {
         disabled={disabled}
         placeholder="Escribe lo que oíste"
         aria-label="Lo que escuchaste"
-        className="rounded-xl border border-black/10 px-4 py-4 text-lg outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+        className="rounded-xl border border-black/10 px-4 py-4 text-lg outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
       />
       <Submit disabled={disabled || !value.trim()} />
     </form>
@@ -214,7 +214,7 @@ function Speak({ exercise, onAnswer, disabled }: ExerciseProps) {
       <button
         type="button"
         onClick={() => void voice.speak(data.targetText, 'en')}
-        className="text-sm text-robin-600 underline"
+        className="text-sm text-sled underline"
       >
         Escúchalo primero
       </button>
@@ -226,7 +226,7 @@ function Speak({ exercise, onAnswer, disabled }: ExerciseProps) {
         onClick={() => (voice.status === 'listening' ? voice.stop() : void listen())}
         disabled={disabled || !voice.supported.listen}
         className={`flex h-24 w-24 items-center justify-center rounded-full text-3xl text-white transition ${
-          voice.status === 'listening' ? 'animate-pulse bg-red-500' : 'bg-robin-500'
+          voice.status === 'listening' ? 'animate-pulse bg-red-500' : 'bg-sled'
         } disabled:opacity-40`}
       >
         {voice.status === 'listening' ? '■' : '🎤'}
@@ -283,7 +283,7 @@ function OrderWords({ exercise, onAnswer, disabled }: ExerciseProps) {
             type="button"
             disabled={disabled || picked.includes(index)}
             onClick={() => setPicked((p) => [...p, index])}
-            className="rounded-xl border border-black/10 px-4 py-3 text-lg transition hover:border-robin-500 disabled:opacity-25 dark:border-white/15"
+            className="rounded-xl border border-black/10 px-4 py-3 text-lg transition hover:border-sled disabled:opacity-25 dark:border-white/15"
           >
             {word}
           </button>
@@ -303,7 +303,7 @@ function OrderWords({ exercise, onAnswer, disabled }: ExerciseProps) {
           type="button"
           disabled={disabled || picked.length !== shuffled.length}
           onClick={() => onAnswer({ isCorrect: matchesAnswer(built, [data.sentence]), response: built })}
-          className="flex-1 rounded-full bg-robin-500 px-6 py-3 font-semibold text-white disabled:opacity-40"
+          className="flex-1 rounded-full bg-sled px-6 py-3 font-semibold text-white disabled:opacity-40"
         >
           Comprobar
         </button>
@@ -362,9 +362,9 @@ function MatchPairs({ exercise, onAnswer, disabled }: ExerciseProps) {
             onClick={() => setSelected(left)}
             className={`rounded-xl border px-4 py-3 transition ${
               left in matched
-                ? 'border-robin-500 bg-robin-50/50 opacity-50 dark:bg-white/5'
+                ? 'border-ice bg-sky-top/50 opacity-50 dark:bg-white/5'
                 : selected === left
-                  ? 'border-robin-500 bg-robin-50 dark:bg-white/10'
+                  ? 'border-ice bg-sky-top dark:bg-white/10'
                   : 'border-black/10 dark:border-white/15'
             }`}
           >
@@ -389,7 +389,7 @@ function MatchPairs({ exercise, onAnswer, disabled }: ExerciseProps) {
               onClick={() => selected && pick(selected, right)}
               className={`rounded-xl border px-4 py-3 transition ${
                 used
-                  ? 'border-robin-500 bg-robin-50/50 opacity-50 dark:bg-white/5'
+                  ? 'border-ice bg-sky-top/50 opacity-50 dark:bg-white/5'
                   : missed === right
                     ? 'border-red-500 bg-red-50 dark:bg-red-500/15'
                     : 'border-black/10 dark:border-white/15'
@@ -413,7 +413,7 @@ function Broken({
   reason,
 }: ExerciseProps & { reason: string }) {
   useEffect(() => {
-    console.warn(`[Robin] ejercicio saltado: ${reason}`);
+    console.warn(`[Lucky] ejercicio saltado: ${reason}`);
   }, [reason]);
 
   return (
@@ -425,7 +425,7 @@ function Broken({
       <button
         type="button"
         onClick={() => onAnswer({ isCorrect: true, response: null })}
-        className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+        className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
       >
         Continuar
       </button>
@@ -438,7 +438,7 @@ function Submit({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled}
-      className="rounded-full bg-robin-500 px-6 py-4 text-lg font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+      className="rounded-full bg-sled px-6 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
     >
       Comprobar
     </button>

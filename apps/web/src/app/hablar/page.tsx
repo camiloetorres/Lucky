@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Guacamaya } from '../../components/Guacamaya';
+import { Lucky } from '../../components/Lucky';
 import { Transcript, type Turn } from '../../components/Transcript';
 import { TutorAvatar } from '../../components/TutorAvatar';
 import { VoiceButton } from '../../components/VoiceButton';
@@ -126,7 +126,7 @@ function Hablar() {
               size={44}
             />
           ) : (
-            <Guacamaya size={44} />
+            <Lucky size={44} />
           )}
           <div>
             <p className="font-semibold">{tutorName}</p>
@@ -202,12 +202,12 @@ function Hablar() {
                   : 'Tu navegador no puede escuchar: escribe aquí'
               }
               aria-label="Escribe tu mensaje"
-              className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+              className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
             />
             <button
               type="submit"
               disabled={busy || !typed.trim()}
-              className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white disabled:opacity-40"
+              className="rounded-full bg-sled px-6 py-3 font-semibold text-white disabled:opacity-40"
             >
               Enviar
             </button>
@@ -236,7 +236,7 @@ function CorrectionsPanel({ corrections }: { corrections: Correction[] }) {
             <p>
               <span className="text-red-600 line-through">{correction.original}</span>{' '}
               <span aria-hidden>→</span>{' '}
-              <span className="font-semibold text-robin-600">{correction.corrected}</span>
+              <span className="font-semibold text-sled">{correction.corrected}</span>
             </p>
             <p className="mt-1 opacity-70">{correction.ruleEs}</p>
           </li>

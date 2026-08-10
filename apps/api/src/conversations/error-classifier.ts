@@ -4,7 +4,7 @@ import { ErrorType } from '@prisma/client';
  * Clasifica una corrección del tutor en la taxonomía de errores del
  * hispanohablante.
  *
- * Esto es lo que convierte la "lista viva" de ROBIN-CONTEXT en datos:
+ * Esto es lo que convierte la "lista viva" de LUCKY-CONTEXT en datos:
  * con esto se puede preguntar a la base qué falla de verdad la gente real,
  * y ampliar el foso competitivo con evidencia en vez de intuición.
  *

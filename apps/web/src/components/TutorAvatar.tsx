@@ -9,6 +9,8 @@
  * Cuando haya arte definitivo, `Tutor.imageUrl` lo sustituye sin tocar esto.
  */
 
+import { Lucky } from './Lucky';
+
 export type Accent = 'american' | 'british' | 'australian' | 'south_african';
 
 /** El país que se le enseña al usuario junto al acento. */
@@ -36,7 +38,6 @@ interface Palette {
 
 /** Cada retrato: paleta y rasgos. Sin fotos, sin dependencias externas. */
 const AVATARS: Record<string, Palette & { style: 'long' | 'short' | 'curly' | 'bun' | 'beard' }> = {
-  robin: { skin: '#F2C29B', skinShade: '#E0A87C', hair: '#3F3F46', shirt: '#22C55E', bg: '#DCFCE7', style: 'short' },
   sofia: { skin: '#E8B48C', skinShade: '#D19B70', hair: '#7C2D12', shirt: '#F97316', bg: '#FFEDD5', style: 'long' },
   james: { skin: '#F5D5B8', skinShade: '#E5BE9C', hair: '#A16207', shirt: '#1D4ED8', bg: '#DBEAFE', style: 'short' },
   marcus: { skin: '#8D5524', skinShade: '#74451D', hair: '#18181B', shirt: '#334155', bg: '#E2E8F0', style: 'beard' },
@@ -57,6 +58,26 @@ export function TutorAvatar({
   size?: number;
   className?: string;
 }) {
+  // Lucky no es un retrato humano: es la mascota, y es el tutor por defecto.
+  if (avatarKey === 'lucky') {
+    return (
+      <span
+        className={className}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: size,
+          height: size,
+          borderRadius: '50%',
+          background: '#DCEEF9',
+        }}
+      >
+        <Lucky size={Math.round(size * 0.86)} headOnly />
+      </span>
+    );
+  }
+
   const a = AVATARS[avatarKey] ?? AVATARS.default!;
 
   return (

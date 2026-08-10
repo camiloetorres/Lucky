@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Guacamaya } from './Guacamaya';
+import { Lucky } from './Lucky';
 import type { PlanPreview, RegisterResult } from '../lib/api';
 
 interface Props {
@@ -20,9 +20,9 @@ export function PlanSavedCard({ result, plan, tutorName }: Props) {
   const greeting = result.user.name ? `Listo, ${result.user.name}` : 'Listo';
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border-2 border-robin-500 bg-robin-50/50 p-6 dark:bg-white/5">
+    <section className="flex flex-col gap-5 rounded-2xl border-2 border-ice bg-sky-top/50 p-6 dark:bg-white/5">
       <div className="text-center">
-        <Guacamaya size={72} className="mx-auto" />
+        <Lucky size={72} className="mx-auto" />
         <h2 className="mt-2 text-2xl font-bold">{greeting}</h2>
         <p className="mt-1 opacity-70">
           {result.planSaved
@@ -34,15 +34,15 @@ export function PlanSavedCard({ result, plan, tutorName }: Props) {
       <dl className="grid grid-cols-3 gap-4 border-y border-black/10 py-4 text-center text-sm dark:border-white/10">
         <div>
           <dt className="opacity-50">Tu nivel</dt>
-          <dd className="text-xl font-bold text-robin-600">{result.user.currentLevel}</dd>
+          <dd className="text-xl font-bold text-sled">{result.user.currentLevel}</dd>
         </div>
         <div>
           <dt className="opacity-50">Meta</dt>
-          <dd className="text-xl font-bold text-robin-600">{plan.targetLevel}</dd>
+          <dd className="text-xl font-bold text-sled">{plan.targetLevel}</dd>
         </div>
         <div>
           <dt className="opacity-50">Plan</dt>
-          <dd className="text-xl font-bold text-robin-600">{plan.weeks} sem</dd>
+          <dd className="text-xl font-bold text-sled">{plan.weeks} sem</dd>
         </div>
       </dl>
 
@@ -60,7 +60,7 @@ export function PlanSavedCard({ result, plan, tutorName }: Props) {
           tutor. Prometer un botón que no lleva a nada es peor que no ponerlo. */}
       <Link
         href="/hablar"
-        className="rounded-full bg-robin-500 px-6 py-4 text-center text-lg font-semibold text-white transition hover:bg-robin-600"
+        className="rounded-full bg-sled px-6 py-4 text-center text-lg font-semibold text-white transition hover:bg-sled-dark"
       >
         Hablar con {tutorName}
       </Link>

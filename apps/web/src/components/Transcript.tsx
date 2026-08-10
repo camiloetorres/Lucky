@@ -38,7 +38,7 @@ export function Transcript({ turns, partial, thinking, tutorName }: Props) {
             className={[
               'max-w-[85%] rounded-2xl px-4 py-3 text-left',
               turn.role === 'user'
-                ? 'bg-robin-500 text-white'
+                ? 'bg-sled text-white'
                 : 'bg-black/5 dark:bg-white/10',
             ].join(' ')}
           >
@@ -52,7 +52,7 @@ export function Transcript({ turns, partial, thinking, tutorName }: Props) {
 
       {partial && (
         <div className="flex justify-end">
-          <div className="max-w-[85%] rounded-2xl bg-robin-500/40 px-4 py-3 text-left text-white">
+          <div className="max-w-[85%] rounded-2xl bg-ice/40 px-4 py-3 text-left text-white">
             <p className="whitespace-pre-wrap leading-relaxed">{partial}</p>
           </div>
         </div>

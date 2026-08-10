@@ -64,7 +64,7 @@ export function LearningPath({ units }: { units: PathUnit[] }) {
                     🔒
                   </span>
                 ) : (
-                  <span className="shrink-0 text-sm font-semibold text-robin-600">Empezar →</span>
+                  <span className="shrink-0 text-sm font-semibold text-sled">Empezar →</span>
                 )}
               </>
             );
@@ -72,7 +72,7 @@ export function LearningPath({ units }: { units: PathUnit[] }) {
             const className = `flex items-center gap-3 rounded-xl border p-4 transition ${
               locked
                 ? 'border-black/10 opacity-50 dark:border-white/15'
-                : 'border-black/10 hover:border-robin-500 dark:border-white/15'
+                : 'border-black/10 hover:border-sled dark:border-white/15'
             }`;
 
             // Una lección bloqueada no es un enlace: si lo fuera, pulsarla

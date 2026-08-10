@@ -1,29 +1,71 @@
 @import 'tailwindcss';
 
-/* Paleta de Robin. El verde es el de la unidad 1 del seed (#4ADE80). */
+/*
+ * Paleta polar de Lucky (especificación v2, §2.2).
+ *
+ * La narrativa es un viaje en trineo desde La Cabaña hasta La Aurora Boreal,
+ * así que los colores son los de la nieve: fondos casi blancos, texto azul
+ * marino y dos acentos que no compiten — el azul hielo marca lo completado y
+ * el rojo del trineo marca lo que toca hacer ahora.
+ */
 @theme {
-  --color-robin-50: #f0fdf4;
-  --color-robin-100: #dcfce7;
-  --color-robin-400: #4ade80;
-  --color-robin-500: #22c55e;
-  --color-robin-600: #16a34a;
-  --color-robin-900: #14532d;
+  --color-sky-top: #dceef9; /* cielo polar, fondo superior */
+  --color-snow: #f7fbfe; /* nieve, fondo base */
+  --color-ink: #1e2f45; /* azul marino polar, texto */
+  --color-ink-soft: #5e7690; /* texto secundario */
+  --color-ice: #6fb7e8; /* azul hielo: completado, ojos de Lucky */
+  --color-ice-deep: #3e8fc7; /* sombra del azul hielo */
+  --color-sled: #d9483b; /* rojo trineo: CTA, nivel actual */
+  --color-sled-dark: #b23428; /* sombra del rojo */
+  --color-gold: #f5b63f; /* estrellas */
+  --color-locked: #c7d4de; /* bloqueado */
+
+  --font-display: var(--font-baloo), system-ui, sans-serif;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
+  --background: #f7fbfe;
+  --foreground: #1e2f45;
+  --surface: #ffffff;
+  --border: rgba(30, 47, 69, 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #101d2b;
+    --foreground: #eaf3fa;
+    --surface: #17293b;
+    --border: rgba(234, 243, 250, 0.16);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+button {
+  font-family: var(--font-display);
+}
+
+/*
+ * Botón "press" (§2.2): borde inferior grueso del tono oscuro que se hunde al
+ * pulsar. Es la textura táctil del juego — sin esto los botones se sienten de
+ * formulario, no de juego.
+ */
+.btn-press {
+  border-bottom-width: 4px;
+  transition:
+    transform 80ms ease,
+    border-bottom-width 80ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
 }

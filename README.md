@@ -1,4 +1,4 @@
-# Robin 🐦
+# Lucky 🐦
 
 Plataforma para aprender inglés diseñada exclusivamente para hispanohablantes.
 Web primero, Android después.

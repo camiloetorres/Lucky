@@ -17,6 +17,12 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.115.0
         version: 0.115.0
+      '@lucky/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@lucky/placement':
+        specifier: workspace:*
+        version: link:../../packages/placement
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.28(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -41,12 +47,6 @@ importers:
       '@prisma/client':
         specifier: ^6.19.3
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
-      '@robin/database':
-        specifier: workspace:*
-        version: link:../../packages/database
-      '@robin/placement':
-        specifier: workspace:*
-        version: link:../../packages/placement
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3

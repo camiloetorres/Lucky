@@ -395,7 +395,7 @@ export interface LessonContext {
  * No hay contenido sembrado para la mayoría de niveles, así que la clase la da
  * el tutor a partir de los puntos concretos que el plan ya fijó. Es más
  * honesto que un reproductor de ejercicios vacío, y encaja con lo que
- * diferencia a Robin: se aprende hablando.
+ * diferencia a Lucky: se aprende hablando.
  */
 export function lessonPrompt(lesson: LessonContext): string {
   const segments = lessonSegments(lesson.minutes, lesson.kind);

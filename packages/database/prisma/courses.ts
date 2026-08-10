@@ -1,5 +1,5 @@
 // =============================================================================
-// Robin — catálogo de cursos
+// Lucky — catálogo de cursos
 //
 // Vive fuera de seed.ts porque son cientos de líneas de contenido y allí no
 // dejaban ver la mecánica del sembrado.
@@ -204,8 +204,8 @@ const A1: CourseSeed = {
           ],
         },
         {
-          slug: 'meet-robin',
-          title: 'Conoce a Robin',
+          slug: 'meet-lucky',
+          title: 'Conoce a Lucky',
           descriptionEs: 'Tu primera conversación de verdad, con el tutor.',
           skill: SkillType.SPEAKING,
           type: LessonType.CONVERSATION,

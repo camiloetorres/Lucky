@@ -22,8 +22,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { INTERVIEW_SCHEMA, type InterviewExtraction } from './interview.schema';
 
-/** Tutor por defecto: Robin es la cara de la marca. */
-const DEFAULT_TUTOR_SLUG = 'robin';
+/** Tutor por defecto: Lucky es la cara de la marca. */
+const DEFAULT_TUTOR_SLUG = 'lucky';
 
 /** Cuántos mensajes recientes se reenvían. La entrevista es corta: caben todos. */
 const HISTORY_WINDOW = 24;

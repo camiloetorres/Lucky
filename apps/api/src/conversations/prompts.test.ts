@@ -34,8 +34,8 @@ describe('extractMarker', () => {
 
 describe('composeSystemPrompt', () => {
   it('mantiene la personalidad del tutor delante del modo', () => {
-    const composed = composeSystemPrompt('Eres Robin.', 'MODO: ENTREVISTA');
+    const composed = composeSystemPrompt('Eres Lucky.', 'MODO: ENTREVISTA');
 
-    expect(composed.indexOf('Eres Robin.')).toBeLessThan(composed.indexOf('MODO: ENTREVISTA'));
+    expect(composed.indexOf('Eres Lucky.')).toBeLessThan(composed.indexOf('MODO: ENTREVISTA'));
   });
 });

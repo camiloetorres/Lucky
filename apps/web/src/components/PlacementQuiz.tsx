@@ -111,7 +111,7 @@ export function PlacementQuiz({ sessionId, onFinished }: Props) {
         {/* Barra sin total: el test es adaptativo y no se sabe cuántas faltan. */}
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
           <div
-            className="h-full rounded-full bg-robin-500 transition-all duration-500"
+            className="h-full rounded-full bg-ice transition-all duration-500"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
@@ -135,7 +135,7 @@ export function PlacementQuiz({ sessionId, onFinished }: Props) {
             type="button"
             disabled={busy}
             onClick={() => void answer(option.id)}
-            className="rounded-xl border border-black/10 px-5 py-4 text-left text-lg transition hover:border-robin-500 hover:bg-robin-50 disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/5"
+            className="rounded-xl border border-black/10 px-5 py-4 text-left text-lg transition hover:border-sled hover:bg-sky-top disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/5"
           >
             {option.text}
           </button>
@@ -180,7 +180,7 @@ function ListenButton({
       type="button"
       onClick={onPlay}
       disabled={speaking}
-      className="flex items-center justify-center gap-3 rounded-xl border-2 border-robin-500 px-6 py-4 font-semibold text-robin-600 transition hover:bg-robin-50 disabled:opacity-60 dark:hover:bg-white/5"
+      className="flex items-center justify-center gap-3 rounded-xl border-2 border-ice px-6 py-4 font-semibold text-sled transition hover:bg-sky-top disabled:opacity-60 dark:hover:bg-white/5"
     >
       <span className="text-2xl" aria-hidden>
         {speaking ? '🔊' : '▶️'}

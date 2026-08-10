@@ -34,13 +34,13 @@ export function VoiceButton({ status, disabled, onPress, onStop }: Props) {
         className={[
           'relative flex h-24 w-24 items-center justify-center rounded-full text-white',
           'transition-transform focus-visible:outline focus-visible:outline-2',
-          'focus-visible:outline-offset-4 focus-visible:outline-robin-500',
+          'focus-visible:outline-offset-4 focus-visible:outline-sled',
           'disabled:cursor-not-allowed disabled:opacity-40',
           listening
             ? 'bg-red-500 scale-110'
             : speaking
-              ? 'bg-robin-400'
-              : 'bg-robin-500 hover:bg-robin-600 active:scale-95',
+              ? 'bg-ice'
+              : 'bg-sled hover:bg-sled-dark active:scale-95',
         ].join(' ')}
       >
         {/* El pulso da la señal de "te está escuchando" sin depender del color. */}

@@ -1,6 +1,6 @@
 // =============================================================================
-// Robin — schema de base de datos
-// Fuente de verdad del modelo de datos (ver ROBIN-CONTEXT.md).
+// Lucky — schema de base de datos
+// Fuente de verdad del modelo de datos (ver LUCKY-CONTEXT.md).
 //
 // 10 módulos:
 //   1. Usuarios y auth
@@ -810,7 +810,7 @@ model Tutor {
   imageUrl  String?
 
   personaEs String
-  /// Prompt completo del tutor. El de Robin lleva las reglas base
+  /// Prompt completo del tutor. El de Lucky lleva las reglas base
   /// (niveles de idioma, formato de correcciones, falsos amigos).
   systemPrompt String
 

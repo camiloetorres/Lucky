@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Guacamaya } from '../../components/Guacamaya';
+import { Lucky } from '../../components/Lucky';
 import { PlacementQuiz } from '../../components/PlacementQuiz';
 import { PlanSavedCard } from '../../components/PlanSavedCard';
 import { SavePlanCard } from '../../components/SavePlanCard';
@@ -31,7 +31,7 @@ import {
  */
 type Stage = 'boot' | 'interview' | 'test' | 'speaking' | 'plan';
 
-const DEFAULT_TUTOR: TutorInfo = { name: 'Robin', slug: 'robin', accent: 'american' };
+const DEFAULT_TUTOR: TutorInfo = { name: 'Lucky', slug: 'lucky', accent: 'american' };
 
 export default function TutorPage() {
   const router = useRouter();
@@ -250,12 +250,12 @@ export default function TutorPage() {
                       : 'Tu navegador no puede escuchar: escribe aquí'
                   }
                   aria-label="Escribe tu respuesta"
-                  className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+                  className="flex-1 rounded-full border border-black/10 px-5 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
                 />
                 <button
                   type="submit"
                   disabled={busy || !typed.trim()}
-                  className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white disabled:opacity-40"
+                  className="rounded-full bg-sled px-6 py-3 font-semibold text-white disabled:opacity-40"
                 >
                   Enviar
                 </button>
@@ -316,7 +316,7 @@ const STAGE_LABEL: Record<Stage, string> = {
 function Header({ stage, tutor }: { stage: Stage; tutor: TutorInfo }) {
   return (
     <header className="flex items-center gap-3">
-      <Guacamaya size={44} />
+      <Lucky size={44} />
       <div>
         <p className="font-semibold">{tutor.name}</p>
         <p className="text-sm opacity-60">{STAGE_LABEL[stage]}</p>
@@ -352,7 +352,7 @@ function PlanLoading({ tutorName }: { tutorName: string }) {
 
   return (
     <div className="flex flex-col items-center gap-5 py-12 text-center">
-      <Guacamaya size={72} className="animate-bounce" />
+      <Lucky size={72} className="animate-bounce" />
       <p className="text-lg font-medium" aria-live="polite">
         {steps[index]}
       </p>
@@ -361,7 +361,7 @@ function PlanLoading({ tutorName }: { tutorName: string }) {
           <span
             key={step}
             className={`h-1.5 w-8 rounded-full transition-colors ${
-              i <= index ? 'bg-robin-500' : 'bg-black/10 dark:bg-white/15'
+              i <= index ? 'bg-sled' : 'bg-black/10 dark:bg-white/15'
             }`}
           />
         ))}
@@ -383,7 +383,7 @@ function ProfileCard({
   disabled: boolean;
 }) {
   return (
-    <section className="rounded-2xl border border-robin-500/30 bg-robin-50/50 p-6 dark:bg-white/5">
+    <section className="rounded-2xl border border-ice/30 bg-sky-top/50 p-6 dark:bg-white/5">
       <h2 className="mb-3 text-lg font-semibold">
         {profile.userName ? `Esto es lo que entendí, ${profile.userName}` : 'Esto es lo que entendí'}
       </h2>
@@ -409,7 +409,7 @@ function ProfileCard({
         type="button"
         onClick={onContinue}
         disabled={disabled}
-        className="mt-5 w-full rounded-full bg-robin-500 px-6 py-4 font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+        className="mt-5 w-full rounded-full bg-sled px-6 py-4 font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
       >
         Ahora medimos tu nivel
       </button>
@@ -427,9 +427,9 @@ function LevelCard({
   disabled: boolean;
 }) {
   return (
-    <section className="rounded-2xl border border-robin-500/30 bg-robin-50/50 p-6 text-center dark:bg-white/5">
+    <section className="rounded-2xl border border-ice/30 bg-sky-top/50 p-6 text-center dark:bg-white/5">
       <p className="text-sm opacity-60">Tu nivel escrito</p>
-      <p className="my-2 text-6xl font-bold text-robin-600">{placement.level}</p>
+      <p className="my-2 text-6xl font-bold text-sled">{placement.level}</p>
       <p className="text-sm opacity-70">
         Medido con {placement.questionCount} preguntas adaptadas a tus respuestas.
       </p>
@@ -442,7 +442,7 @@ function LevelCard({
         type="button"
         onClick={onContinue}
         disabled={disabled}
-        className="mt-5 w-full rounded-full bg-robin-500 px-6 py-4 font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+        className="mt-5 w-full rounded-full bg-sled px-6 py-4 font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
       >
         Empezar la prueba oral
       </button>
@@ -467,9 +467,9 @@ function ScoreCard({
   ];
 
   return (
-    <section className="rounded-2xl border border-robin-500/30 bg-robin-50/50 p-6 dark:bg-white/5">
+    <section className="rounded-2xl border border-ice/30 bg-sky-top/50 p-6 dark:bg-white/5">
       <p className="text-center text-sm opacity-60">Tu banda de speaking (IELTS)</p>
-      <p className="my-1 text-center text-6xl font-bold text-robin-600">
+      <p className="my-1 text-center text-6xl font-bold text-sled">
         {score.bands.overall}
       </p>
       <p className="mb-5 text-center text-sm opacity-60">Nivel final: {score.finalLevel}</p>
@@ -480,7 +480,7 @@ function ScoreCard({
             <span className="w-32 shrink-0 opacity-70">{label}</span>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
               <div
-                className="h-full rounded-full bg-robin-500"
+                className="h-full rounded-full bg-ice"
                 style={{ width: `${(band / 9) * 100}%` }}
               />
             </div>
@@ -495,7 +495,7 @@ function ScoreCard({
         type="button"
         onClick={onContinue}
         disabled={disabled}
-        className="mt-5 w-full rounded-full bg-robin-500 px-6 py-4 font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+        className="mt-5 w-full rounded-full bg-sled px-6 py-4 font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
       >
         Diseñar mi programa
       </button>
@@ -506,7 +506,7 @@ function ScoreCard({
 function PlanView({ plan, tutorName }: { plan: PlanPreview; tutorName: string }) {
   return (
     <section className="flex flex-col gap-6">
-      <div className="rounded-2xl border border-robin-500/30 bg-robin-50/50 p-6 dark:bg-white/5">
+      <div className="rounded-2xl border border-ice/30 bg-sky-top/50 p-6 dark:bg-white/5">
         <p className="mb-3 text-sm font-semibold opacity-60">{tutorName} dice</p>
         <p className="leading-relaxed">{plan.summaryEs}</p>
 
@@ -532,7 +532,7 @@ function PlanView({ plan, tutorName }: { plan: PlanPreview; tutorName: string })
               className="rounded-xl border border-black/10 p-4 dark:border-white/15"
             >
               <div className="mb-1 flex items-center gap-2 text-xs">
-                <span className="rounded-full bg-robin-500/15 px-2 py-0.5 font-semibold text-robin-600">
+                <span className="rounded-full bg-ice/15 px-2 py-0.5 font-semibold text-sled">
                   {KIND_LABEL[item.kind] ?? item.kind}
                 </span>
                 <span className="opacity-50">{item.estimatedMinutes} min</span>
@@ -600,7 +600,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="opacity-50">{label}</dt>
-      <dd className="text-xl font-bold text-robin-600">{value}</dd>
+      <dd className="text-xl font-bold text-sled">{value}</dd>
     </div>
   );
 }

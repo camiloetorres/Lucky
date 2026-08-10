@@ -6,7 +6,7 @@
 // habilidad estimada del usuario, así que hace falta densidad en TODA la
 // escala: si hay un hueco, el test no puede afinar ahí.
 //
-// Composición objetivo (ROBIN-CONTEXT): 40% gramática, 30% vocabulario,
+// Composición objetivo (LUCKY-CONTEXT): 40% gramática, 30% vocabulario,
 // 30% listening.
 //
 // Las preguntas se centran en lo que de verdad falla un hispanohablante:

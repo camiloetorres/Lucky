@@ -110,7 +110,7 @@ export default function InicioPage() {
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+          className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Reintentar
         </button>
@@ -158,7 +158,7 @@ export default function InicioPage() {
       </div>
 
       {me.exam.target !== 'NONE' && (
-        <p className="rounded-xl bg-robin-500/10 px-4 py-3 text-sm">
+        <p className="rounded-xl bg-sky-top px-4 py-3 text-sm">
           <span className="font-semibold">{EXAM_LABEL[me.exam.target] ?? me.exam.target}</span>
           {me.exam.targetBand && ` · meta banda ${me.exam.targetBand}`}
           {me.exam.date && ` · ${me.exam.date.slice(0, 10)}`}
@@ -170,7 +170,7 @@ export default function InicioPage() {
       <div className="flex flex-col gap-2">
         <Link
           href="/hablar"
-          className="flex items-center gap-4 rounded-2xl bg-robin-500 px-5 py-4 text-white transition hover:bg-robin-600"
+          className="flex items-center gap-4 rounded-2xl bg-sled px-5 py-4 text-white transition hover:bg-sled-dark"
         >
           {me.tutor && (
             <TutorAvatar
@@ -206,7 +206,7 @@ export default function InicioPage() {
 
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
             <div
-              className="h-full rounded-full bg-robin-500 transition-all"
+              className="h-full rounded-full bg-ice transition-all"
               style={{ width: `${plan.progress.percent}%` }}
             />
           </div>
@@ -226,8 +226,8 @@ export default function InicioPage() {
                 key={item.id}
                 className={`flex gap-3 rounded-xl border p-4 transition ${
                   done
-                    ? 'border-robin-500/40 bg-robin-50/50 dark:bg-white/5'
-                    : 'border-black/10 hover:border-robin-500 dark:border-white/15'
+                    ? 'border-ice/40 bg-sky-top/50 dark:bg-white/5'
+                    : 'border-black/10 hover:border-sled dark:border-white/15'
                 }`}
               >
                 <input
@@ -235,7 +235,7 @@ export default function InicioPage() {
                   checked={done}
                   onChange={(event) => void toggleItem(item.id, event.target.checked)}
                   aria-label={`Marcar "${item.titleEs}" como hecha`}
-                  className="mt-1 h-5 w-5 shrink-0 accent-robin-500"
+                  className="mt-1 h-5 w-5 shrink-0 accent-ice"
                 />
 
                 <Link href={`/clase/${item.id}`} className="flex-1 text-left">
@@ -249,7 +249,7 @@ export default function InicioPage() {
                   {!done && (
                     <>
                       <span className="mt-1 block text-sm opacity-70">{item.descriptionEs}</span>
-                      <span className="mt-2 inline-block text-sm font-semibold text-robin-600">
+                      <span className="mt-2 inline-block text-sm font-semibold text-sled">
                         {started ? 'Retomar clase →' : 'Empezar clase →'}
                       </span>
                     </>
@@ -278,9 +278,9 @@ export default function InicioPage() {
           <p className="opacity-70">Todavía no tienes un plan guardado.</p>
           <Link
             href="/tutor"
-            className="mt-4 inline-block rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+            className="mt-4 inline-block rounded-full bg-sled px-6 py-3 font-semibold text-white"
           >
-            Que Robin me haga uno
+            Que Lucky me haga uno
           </Link>
         </section>
       )}
@@ -302,7 +302,7 @@ function Stat({
   return (
     <div className="rounded-xl border border-black/10 p-3 text-center dark:border-white/15">
       <p className="text-xs opacity-50">{label}</p>
-      <p className="text-2xl font-bold text-robin-600">
+      <p className="text-2xl font-bold text-ice-deep">
         {value}
         {suffix && <span className="ml-1 text-sm font-medium opacity-60">{suffix}</span>}
       </p>

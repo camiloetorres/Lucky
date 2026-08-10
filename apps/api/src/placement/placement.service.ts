@@ -18,7 +18,7 @@ import {
   type PlacementItem,
   type PlacementSkill,
   type PlacementState,
-} from '@robin/placement';
+} from '@lucky/placement';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Solo estas tres habilidades entran en el test adaptativo. */

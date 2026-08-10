@@ -75,7 +75,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
   }
 
   return (
-    <section className="rounded-2xl border-2 border-robin-500 p-6">
+    <section className="rounded-2xl border-2 border-ice p-6">
       <h2 className="text-xl font-bold">Guarda tu plan</h2>
       <p className="mt-2 text-sm leading-relaxed opacity-70">
         Ahora mismo esto vive solo en este navegador. Si cierras la pestaña, se pierde.
@@ -97,7 +97,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
             onChange={(event) => setName(event.target.value)}
             autoComplete="given-name"
             placeholder="Cómo quieres que te llame el tutor"
-            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
           />
         </label>
 
@@ -110,7 +110,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
             autoComplete="email"
             required
             placeholder="tucorreo@ejemplo.com"
-            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
           />
         </label>
 
@@ -123,7 +123,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
               type="checkbox"
               checked={wantsWhatsapp}
               onChange={(event) => setWantsWhatsapp(event.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-robin-500"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-ice"
             />
             <span>
               <span className="block text-sm font-medium">
@@ -147,7 +147,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
                 placeholder="+57 300 123 4567"
                 aria-label="Tu número de WhatsApp"
                 aria-describedby="phone-hint"
-                className="w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+                className="w-full rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
               />
               <span
                 id="phone-hint"
@@ -170,12 +170,12 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
               required
               minLength={MIN_PASSWORD}
               aria-describedby="password-hint"
-              className="w-full rounded-xl border border-black/10 px-4 py-3 pr-20 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+              className="w-full rounded-xl border border-black/10 px-4 py-3 pr-20 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
             />
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-sm font-medium text-robin-600"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-sm font-medium text-sled"
             >
               {showPassword ? 'Ocultar' : 'Ver'}
             </button>
@@ -197,7 +197,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
         <button
           type="submit"
           disabled={!canSubmit}
-          className="mt-1 rounded-full bg-robin-500 px-6 py-4 text-lg font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+          className="mt-1 rounded-full bg-sled px-6 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
         >
           {busy ? 'Guardando…' : 'Guardar mi plan'}
         </button>
@@ -213,7 +213,7 @@ export function SavePlanCard({ sessionId, plan, suggestedName, onSaved }: Props)
 function Kept({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-2">
-      <span className="text-robin-500" aria-hidden>
+      <span className="text-sled" aria-hidden>
         ✓
       </span>
       <span className="opacity-80">{children}</span>

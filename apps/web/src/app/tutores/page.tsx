@@ -113,10 +113,10 @@ export default function TutoresPage() {
               key={tutor.id}
               className={`flex flex-col gap-3 rounded-2xl border p-5 transition ${
                 current
-                  ? 'border-robin-500 bg-robin-50/50 dark:bg-white/5'
+                  ? 'border-ice bg-sky-top/50 dark:bg-white/5'
                   : tutor.locked
                     ? 'border-black/10 opacity-60 dark:border-white/15'
-                    : 'border-black/10 hover:border-robin-500 dark:border-white/15'
+                    : 'border-black/10 hover:border-sled dark:border-white/15'
               }`}
             >
               <div className="flex items-start gap-4">
@@ -131,7 +131,7 @@ export default function TutoresPage() {
                   <div className="flex items-center gap-2">
                     <h2 className="text-lg font-bold">{tutor.name}</h2>
                     {current && (
-                      <span className="rounded-full bg-robin-500 px-2 py-0.5 text-xs font-semibold text-white">
+                      <span className="rounded-full bg-sled px-2 py-0.5 text-xs font-semibold text-white">
                         Tu tutor
                       </span>
                     )}
@@ -160,7 +160,7 @@ export default function TutoresPage() {
                   type="button"
                   onClick={() => preview(tutor)}
                   disabled={!voice.supported.speak}
-                  className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium transition hover:border-robin-500 disabled:opacity-40 dark:border-white/15"
+                  className="rounded-full border border-black/10 px-4 py-2 text-sm font-medium transition hover:border-sled disabled:opacity-40 dark:border-white/15"
                 >
                   🔊 Escuchar
                 </button>
@@ -169,7 +169,7 @@ export default function TutoresPage() {
                   type="button"
                   onClick={() => void choose(tutor)}
                   disabled={tutor.locked || current || saving !== null}
-                  className="flex-1 rounded-full bg-robin-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+                  className="flex-1 rounded-full bg-sled px-4 py-2 text-sm font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
                 >
                   {current ? 'Ya es tu tutor' : saving === tutor.id ? 'Cambiando…' : 'Elegir'}
                 </button>

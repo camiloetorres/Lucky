@@ -21,7 +21,7 @@ export function StartLinks() {
       <div className="flex flex-col items-center gap-4">
         <Link
           href="/inicio"
-          className="rounded-full bg-robin-500 px-8 py-4 text-lg font-semibold text-white transition hover:bg-robin-600"
+          className="rounded-full bg-sled px-8 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark"
         >
           Ir a mi plan
         </Link>
@@ -36,9 +36,9 @@ export function StartLinks() {
     <div className="flex flex-col items-center gap-4">
       <Link
         href="/tutor"
-        className="rounded-full bg-robin-500 px-8 py-4 text-lg font-semibold text-white transition hover:bg-robin-600"
+        className="rounded-full bg-sled px-8 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark"
       >
-        Hablar con Robin
+        Hablar con Lucky
       </Link>
       <Link href="/entrar" className="text-sm opacity-60 underline">
         Ya tengo cuenta

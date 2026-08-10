@@ -89,7 +89,7 @@ export class AuthService {
           onboardingStep: OnboardingStep.ACCOUNT_CREATED,
           // Se queda con el tutor que ya lo entrevistó: no tendría sentido
           // pedirle que elija tutor a alguien que lleva media hora hablando
-          // con Robin. Puede cambiarlo después desde su perfil.
+          // con Lucky. Puede cambiarlo después desde su perfil.
           selectedTutorId: tutorId,
           // Todo el mundo arranca con su racha y su plan gratis creados: evita
           // ramas de "y si no existe" por toda la app.

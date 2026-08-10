@@ -1,4 +1,4 @@
-import { Guacamaya } from '../components/Guacamaya';
+import { Lucky } from '../components/Lucky';
 import { StartLinks } from '../components/StartLinks';
 
 /**
@@ -10,15 +10,15 @@ import { StartLinks } from '../components/StartLinks';
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-8 px-6 text-center">
-      <Guacamaya size={96} />
+      <Lucky size={128} />
 
       <div className="space-y-3">
-        <h1 className="text-5xl font-bold tracking-tight">Robin</h1>
+        <h1 className="text-5xl font-bold tracking-tight">Lucky</h1>
         <p className="text-xl text-balance opacity-80">
           Aprende inglés de verdad. Hecho para hispanohablantes.
         </p>
         <p className="text-balance opacity-60">
-          Habla con tu tutor, descubre tu nivel real y llévate un programa hecho para ti.
+          Habla con Lucky, descubre tu nivel real y llévate un programa hecho para ti.
         </p>
       </div>
 

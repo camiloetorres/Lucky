@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Guacamaya } from '../../components/Guacamaya';
+import { Lucky } from '../../components/Lucky';
 import { api, ApiError, isLoggedIn } from '../../lib/api';
 
 /** Pantalla de entrar. Para quien ya hizo el onboarding y vuelve al día siguiente. */
@@ -40,7 +40,7 @@ export default function EntrarPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-8 px-5 py-10">
       <div className="text-center">
-        <Guacamaya size={72} className="mx-auto" />
+        <Lucky size={72} className="mx-auto" />
         <h1 className="mt-3 text-3xl font-bold">Bienvenido de vuelta</h1>
         <p className="mt-1 opacity-60">Tu plan te está esperando.</p>
       </div>
@@ -55,7 +55,7 @@ export default function EntrarPage() {
             autoComplete="email"
             required
             autoFocus
-            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
           />
         </label>
 
@@ -67,7 +67,7 @@ export default function EntrarPage() {
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
             required
-            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-robin-500 dark:border-white/15 dark:bg-white/5"
+            className="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-ice dark:border-white/15 dark:bg-white/5"
           />
         </label>
 
@@ -80,7 +80,7 @@ export default function EntrarPage() {
         <button
           type="submit"
           disabled={busy || !email || !password}
-          className="mt-1 rounded-full bg-robin-500 px-6 py-4 text-lg font-semibold text-white transition hover:bg-robin-600 disabled:opacity-40"
+          className="mt-1 rounded-full bg-sled px-6 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark disabled:opacity-40"
         >
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
@@ -88,8 +88,8 @@ export default function EntrarPage() {
 
       <p className="text-center text-sm opacity-60">
         ¿Todavía no tienes plan?{' '}
-        <Link href="/tutor" className="font-semibold text-robin-600 underline">
-          Habla con Robin
+        <Link href="/tutor" className="font-semibold text-sled underline">
+          Habla con Lucky
         </Link>{' '}
         y te hace uno en 10 minutos.
       </p>

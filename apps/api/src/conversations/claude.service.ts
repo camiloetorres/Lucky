@@ -144,7 +144,7 @@ export class ClaudeService {
 
   /**
    * Resume la conversación para no reenviar todo el historial en cada turno.
-   * Es el control de costo de tokens del que habla ROBIN-CONTEXT.
+   * Es el control de costo de tokens del que habla LUCKY-CONTEXT.
    */
   async summarize(
     previousSummary: string | null,

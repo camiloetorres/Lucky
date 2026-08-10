@@ -101,7 +101,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
         <button
           type="button"
           onClick={() => router.push('/inicio')}
-          className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+          className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Volver
         </button>
@@ -124,7 +124,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
         <button
           type="button"
           onClick={() => router.push('/inicio')}
-          className="rounded-full bg-robin-500 px-6 py-3 font-semibold text-white"
+          className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Volver
         </button>
@@ -153,7 +153,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
         </button>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
           <div
-            className="h-full rounded-full bg-robin-500 transition-all duration-300"
+            className="h-full rounded-full bg-ice transition-all duration-300"
             style={{ width: `${((index + (feedback ? 1 : 0)) / total) * 100}%` }}
           />
         </div>
@@ -178,7 +178,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
           role="status"
           className={`sticky bottom-0 -mx-5 flex items-center justify-between gap-4 px-5 py-5 ${
             feedback === 'correct'
-              ? 'bg-robin-500/15 text-robin-700 dark:text-robin-400'
+              ? 'bg-ice/15 text-sled-dark dark:text-ice'
               : 'bg-red-500/10 text-red-700 dark:text-red-400'
           }`}
         >
@@ -193,7 +193,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
             type="button"
             onClick={() => void next()}
             disabled={busy}
-            className="rounded-full bg-robin-500 px-8 py-3 font-semibold text-white disabled:opacity-50"
+            className="rounded-full bg-sled px-8 py-3 font-semibold text-white disabled:opacity-50"
           >
             {busy ? 'Guardando…' : index + 1 < total ? 'Seguir' : 'Terminar'}
           </button>
@@ -259,7 +259,7 @@ function Finished({
       </dl>
 
       {result.streakExtended && result.streak > 1 && (
-        <p className="text-sm font-medium text-robin-600">
+        <p className="text-sm font-medium text-sled">
           🔥 {result.streak} días seguidos. No la rompas mañana.
         </p>
       )}
@@ -274,7 +274,7 @@ function Finished({
       <button
         type="button"
         onClick={onDone}
-        className="w-full rounded-full bg-robin-500 px-6 py-4 text-lg font-semibold text-white transition hover:bg-robin-600"
+        className="w-full rounded-full bg-sled px-6 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark"
       >
         Volver a mi plan
       </button>
@@ -286,7 +286,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-black/10 p-3 dark:border-white/15">
       <dt className="text-xs opacity-50">{label}</dt>
-      <dd className="text-2xl font-bold text-robin-600">{value}</dd>
+      <dd className="text-2xl font-bold text-ice-deep">{value}</dd>
     </div>
   );
 }
