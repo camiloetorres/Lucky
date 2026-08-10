@@ -8,9 +8,11 @@
       POSTGRES_PASSWORD: robin_dev
       POSTGRES_DB: robin
     ports:
-      # 55432 en el host: el 5432 lo ocupa el PostgreSQL 18 nativo de esta
-      # máquina y el 5433 el relay de WSL. Dentro del contenedor sigue en 5432.
-      - '55432:5432'
+      # 55433 en el host: el 5432 lo ocupa el PostgreSQL 18 nativo de esta
+      # máquina, el 5433 el relay de WSL, y el 55432 quedó tomado por el
+      # postgres de otro proyecto local (declaraciondian-postgres-1). Dentro
+      # del contenedor sigue en 5432.
+      - '55433:5432'
     volumes:
       - robin-pgdata:/var/lib/postgresql/data
     healthcheck:

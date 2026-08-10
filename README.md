@@ -52,8 +52,9 @@ curl http://localhost:3001/health
 # {"status":"ok","database":"connected","seed":{"interests":14,...}}
 ```
 
-> ⚠️ El Postgres del contenedor escucha en el puerto **55432** del host, no en
-> el 5432: esta máquina ya tiene un PostgreSQL 18 nativo ocupándolo.
+> ⚠️ El Postgres del contenedor escucha en el puerto **55433** del host, no en
+> el 5432: esta máquina ya tiene un PostgreSQL 18 nativo ocupándolo, y el
+> 55432 lo tenía tomado el postgres de otro proyecto local.
 
 ## Comandos
 

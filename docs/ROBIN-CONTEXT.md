@@ -48,7 +48,7 @@ Dominios objetivo: `heyrobin.app`, `robinenglish.com`.
 | Capa            | Elección                                          |
 | --------------- | ------------------------------------------------- |
 | Web             | Next.js 15 + TypeScript + Tailwind + shadcn/ui     |
-| Android         | React Native + Expo                               |
+| Android         | Kotlin nativo (Jetpack Compose)                    |
 | Backend         | NestJS (Node + TypeScript)                        |
 | DB              | PostgreSQL (Supabase o Neon) + Prisma             |
 | Cache / colas   | Redis (Upstash) — rachas, sesiones, recordatorios  |
@@ -60,6 +60,14 @@ Dominios objetivo: `heyrobin.app`, `robinenglish.com`.
 | Push            | FCM                                               |
 | Diseño UI       | Figma                                             |
 | Diseño DB       | dbdiagram.io → Prisma como fuente de verdad       |
+
+**Revisada (2026-08-10):** el cliente Android pasa de React Native/Expo a
+**Kotlin nativo + Jetpack Compose**, para tener acceso directo a `SpeechRecognizer`
+/ `TextToSpeech` y mejor integración con Play Billing. No vive dentro de este
+monorepo pnpm (Kotlin no encaja en un workspace de Node): el proyecto está en
+`C:\ProuectoLucky\Lucky Movil`, como repositorio aparte. Consume `apps/api` por
+HTTP igual que lo haría cualquier otro cliente — el backend, la base de datos y
+las reglas de negocio de este documento no cambian.
 
 ## Archivos que ya existen
 
