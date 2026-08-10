@@ -190,6 +190,21 @@ export default function InicioPage() {
           </span>
         </Link>
 
+        <Link
+          href="/mapa"
+          className="flex items-center gap-4 rounded-2xl border border-ice bg-sky-top px-5 py-4 transition hover:border-sled dark:bg-white/5"
+        >
+          <span className="text-3xl" aria-hidden>
+            🗺
+          </span>
+          <span>
+            <span className="block text-lg font-semibold">La Expedición de Lucky</span>
+            <span className="block text-sm opacity-70">
+              Seis mundos, de La Cabaña a La Aurora Boreal
+            </span>
+          </span>
+        </Link>
+
         <Link href="/tutores" className="self-end text-sm opacity-50 underline">
           Cambiar de tutor o de acento
         </Link>

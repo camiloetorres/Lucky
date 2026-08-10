@@ -13,6 +13,7 @@ import {
 } from '@prisma/client';
 import { COURSES } from './courses';
 import { PLACEMENT_QUESTIONS } from './placement-questions';
+import { PUBLISHED_WORLDS, WORLDS } from './worlds';
 
 const prisma = new PrismaClient();
 
@@ -408,6 +409,88 @@ async function main() {
   console.log(
     `   ✅ ${COURSES.length} cursos · ${lessonCount} lecciones · ${exerciseCount} ejercicios`,
   );
+
+  // ---------------------------------------------------------------------------
+  // La expedición: mundos, niveles y subniveles.
+  //
+  // Va después del catálogo porque los subniveles apuntan a sus lecciones por
+  // `unidad/leccion`, y esas lecciones se acaban de sembrar arriba.
+  // ---------------------------------------------------------------------------
+
+  const lecciones = new Map(
+    (
+      await prisma.lesson.findMany({ select: { id: true, slug: true, unit: { select: { slug: true } } } })
+    ).map((l) => [`${l.unit.slug}/${l.slug}`, l.id]),
+  );
+
+  let niveles = 0;
+  let subniveles = 0;
+  const huerfanas: string[] = [];
+
+  for (const w of WORLDS) {
+    const world = await prisma.world.upsert({
+      where: { slug: w.slug },
+      update: {
+        order: w.order,
+        name: w.name,
+        descriptionEs: w.descriptionEs,
+        cefr: w.cefr,
+        colorHex: w.colorHex,
+        emoji: w.emoji,
+        isPublished: PUBLISHED_WORLDS.has(w.slug),
+      },
+      create: {
+        slug: w.slug,
+        order: w.order,
+        name: w.name,
+        descriptionEs: w.descriptionEs,
+        cefr: w.cefr,
+        colorHex: w.colorHex,
+        emoji: w.emoji,
+        isPublished: PUBLISHED_WORLDS.has(w.slug),
+      },
+    });
+
+    for (const l of w.levels) {
+      const datos = {
+        order: l.order,
+        title: l.title,
+        topicEs: l.topicEs,
+        isBoss: l.isBoss ?? false,
+        isPublished: true,
+      };
+      const level = await prisma.level.upsert({
+        where: { worldId_slug: { worldId: world.id, slug: l.slug } },
+        update: datos,
+        create: { worldId: world.id, slug: l.slug, ...datos },
+      });
+      niveles++;
+
+      for (const s of l.sublevels) {
+        // Una referencia rota a una lección se avisa en vez de sembrarse en
+        // silencio: el subnivel quedaría vacío para siempre sin que nadie
+        // se enterara.
+        let lessonId: string | null = null;
+        if (s.lesson) {
+          lessonId = lecciones.get(s.lesson) ?? null;
+          if (!lessonId) huerfanas.push(`${w.slug}/${l.slug} → ${s.lesson}`);
+        }
+
+        await prisma.sublevel.upsert({
+          where: { levelId_order: { levelId: level.id, order: s.order } },
+          update: { kind: s.kind, lessonId },
+          create: { levelId: level.id, order: s.order, kind: s.kind, lessonId },
+        });
+        subniveles++;
+      }
+    }
+  }
+
+  const conContenido = await prisma.sublevel.count({ where: { lessonId: { not: null } } });
+  console.log(
+    `   ✅ ${WORLDS.length} mundos · ${niveles} niveles · ${subniveles} subniveles (${conContenido} con contenido)`,
+  );
+  for (const h of huerfanas) console.log(`   ⚠️  lección no encontrada: ${h}`);
 
   // Vincular la unidad de saludos con intereses de conversación cotidiana.
   const greetings = await prisma.lesson.findFirst({ where: { slug: 'meet-lucky' } });

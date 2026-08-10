@@ -12,6 +12,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PlacementModule } from './placement/placement.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { GameModule } from './game/game.module';
 import { ProgressModule } from './progress/progress.module';
 import { SpeakingModule } from './speaking/speaking.module';
 import { StudyPlanModule } from './study-plan/study-plan.module';
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module';
     LessonsModule,
     ConversationsModule,
     ProgressModule,
+    GameModule,
     NotificationsModule,
   ],
   controllers: [HealthController],

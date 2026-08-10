@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { GameModule } from '../game/game.module';
 import { LearningPathModule } from '../learning-path/learning-path.module';
 import { StudyPlanModule } from '../study-plan/study-plan.module';
 import { AuthController } from './auth.controller';
@@ -13,6 +14,7 @@ import { JwtStrategy } from './jwt.strategy';
     PassportModule,
     LearningPathModule,
     StudyPlanModule,
+    GameModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

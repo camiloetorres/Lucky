@@ -17,6 +17,7 @@ import {
   type User,
 } from '@prisma/client';
 import { combineLevels } from '../common/cefr-levels';
+import { GameService } from '../game/game.service';
 import { LearningPathService } from '../learning-path/learning-path.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StudyPlanService } from '../study-plan/study-plan.service';
@@ -39,6 +40,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly learningPath: LearningPathService,
     private readonly studyPlan: StudyPlanService,
+    private readonly game: GameService,
   ) {}
 
   /**
@@ -174,6 +176,14 @@ export class AuthService {
       await this.learningPath.generate(user.id, extractWeakSkills(placement?.breakdown));
     } catch (error) {
       this.logger.error(`No se pudo generar la ruta del usuario ${user.id}`, error);
+    }
+
+    // El test de nivelación le abre la expedición donde de verdad está, en vez
+    // de obligarle a empezar por "Hello!" a un B2.
+    try {
+      await this.game.landFromPlacement(user.id, user.currentLevel);
+    } catch (error) {
+      this.logger.error(`No se pudo aterrizar al usuario ${user.id} en su mundo`, error);
     }
 
     // Se adopta el plan que el usuario aprobó antes de registrarse, no uno

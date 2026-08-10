@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, use, useCallback, useEffect, useRef, useState } from 'react';
 import { ExerciseView } from '../../../components/exercises/Exercise';
 import type { ExerciseAnswer } from '../../../components/exercises/types';
 import {
@@ -22,8 +22,28 @@ import {
  * quien decide estrellas, XP, racha y cuándo toca repasar.
  */
 export default function LeccionPage({ params }: { params: Promise<{ lessonId: string }> }) {
+  // useSearchParams obliga a un límite de Suspense en el App Router.
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center">
+          <p className="opacity-60">Cargando la lección…</p>
+        </main>
+      }
+    >
+      <Leccion params={params} />
+    </Suspense>
+  );
+}
+
+function Leccion({ params }: { params: Promise<{ lessonId: string }> }) {
   const { lessonId } = use(params);
   const router = useRouter();
+  // Cuando la lección se abre desde el mapa, el resultado también va al
+  // subnivel: es lo que mueve las estrellas y abre el siguiente.
+  const sublevelId = useSearchParams().get('sub');
+  // Se vuelve a donde se vino: al mapa si la lección se abrió desde ahí.
+  const volver = () => router.push(sublevelId ? '/mapa' : '/inicio');
 
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [index, setIndex] = useState(0);
@@ -86,7 +106,16 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
 
     setBusy(true);
     try {
-      setResult(await api.lessons.complete(lessonId, results));
+      const guardado = await api.lessons.complete(lessonId, results);
+      setResult(guardado);
+
+      // El subnivel se marca después: si fallara, la lección ya quedó
+      // guardada y el usuario no pierde lo que acaba de hacer.
+      if (sublevelId) {
+        const aciertos = results.filter((r) => r.isCorrect).length;
+        const precision = results.length === 0 ? 0 : aciertos / results.length;
+        await api.game.complete(sublevelId, precision).catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pude guardar tu resultado');
     } finally {
@@ -100,7 +129,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
         <p className="text-red-600">{error}</p>
         <button
           type="button"
-          onClick={() => router.push('/inicio')}
+          onClick={volver}
           className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Volver
@@ -109,7 +138,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
     );
   }
 
-  if (result) return <Finished result={result} lesson={lesson} onDone={() => router.push('/inicio')} />;
+  if (result) return <Finished result={result} lesson={lesson} onDone={volver} fromMap={sublevelId !== null} />;
 
   // Una lección sin ejercicios sembrados abre igual que cualquier otra: sin
   // este caso aparte se quedaría en "Cargando…" para siempre.
@@ -123,7 +152,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
         </p>
         <button
           type="button"
-          onClick={() => router.push('/inicio')}
+          onClick={volver}
           className="rounded-full bg-sled px-6 py-3 font-semibold text-white"
         >
           Volver
@@ -145,7 +174,7 @@ export default function LeccionPage({ params }: { params: Promise<{ lessonId: st
       <header className="flex items-center gap-4">
         <button
           type="button"
-          onClick={() => router.push('/inicio')}
+          onClick={volver}
           aria-label="Salir de la lección"
           className="text-2xl opacity-40 hover:opacity-70"
         >
@@ -230,10 +259,12 @@ function Finished({
   result,
   lesson,
   onDone,
+  fromMap,
 }: {
   result: LessonResult;
   lesson: Lesson | null;
   onDone: () => void;
+  fromMap: boolean;
 }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 px-5 text-center">
@@ -276,7 +307,7 @@ function Finished({
         onClick={onDone}
         className="w-full rounded-full bg-sled px-6 py-4 text-lg font-semibold text-white transition hover:bg-sled-dark"
       >
-        Volver a mi plan
+        {fromMap ? 'Volver al mapa' : 'Volver a mi plan'}
       </button>
     </main>
   );

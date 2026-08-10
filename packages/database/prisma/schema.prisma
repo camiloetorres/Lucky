@@ -271,6 +271,7 @@ model User {
   notificationLogs    NotificationLog[]
   studyPlans          StudyPlan[]
   speakingAssessments SpeakingAssessment[]
+  sublevelProgress    UserSublevelProgress[]
 
   @@index([selectedTutorId])
   @@map("users")
@@ -328,7 +329,7 @@ model UserGoal {
   /// pedir 6.0). CELPIP usa niveles 1-12, se guarda en la misma columna.
   targetBand Float?
   /// Fecha del examen si ya la tiene. Define cuántas semanas dura el plan.
-  examDate   DateTime? @db.Date
+  examDate   DateTime?  @db.Date
 
   /// Por qué necesita el inglés, en sus propias palabras. Lo captura el tutor
   /// en la entrevista y se reinyecta en cada conversación para personalizar.
@@ -393,17 +394,17 @@ model OnboardingSession {
   reason           GoalReason?
   reasonOther      String?
   dailyMinutesGoal Int?
-  interestIds      String[]      @default([])
+  interestIds      String[]    @default([])
   /// Paso [4]: true si se autodeclaró principiante y saltó el test.
   declaredBeginner Boolean?
 
   // Buffer de la entrevista con el tutor, antes de que exista un User.
   /// Lo primero que pregunta el tutor. Sin esto se inventa un nombre.
-  userName     String?
-  examTarget   ExamTarget @default(NONE)
-  targetBand   Float?
-  examDate     DateTime?  @db.Date
-  motivationEs String?
+  userName         String?
+  examTarget       ExamTarget @default(NONE)
+  targetBand       Float?
+  examDate         DateTime?  @db.Date
+  motivationEs     String?
   /// Notas libres que el tutor saca de la entrevista (contexto laboral,
   /// experiencia previa, miedos). Se le pasan al tutor en cada charla.
   interviewNotesEs String?
@@ -439,7 +440,7 @@ model OnboardingSession {
 /// Composición objetivo: ~150 preguntas — 40% gramática, 30% vocabulario,
 /// 30% listening, distribuidas uniformemente en dificultad.
 model PlacementQuestion {
-  id String @id @default(cuid())
+  id   String @id @default(cuid())
   /// Clave estable para que el seed sea idempotente (ej. "gram-a1-01").
   slug String @unique
 
@@ -447,25 +448,25 @@ model PlacementQuestion {
   difficulty Float
   cefrHint   CefrLevel
 
-  prompt   String
+  prompt        String
   /// Grabación real, cuando la haya.
-  audioUrl String?
+  audioUrl      String?
   /// Lo que se escucha, como texto. La app lo locuta con la voz del navegador.
   ///
   /// Grabar 45 clips de listening son semanas de trabajo; leerlos con síntesis
   /// de voz mide igual de bien la comprensión y funciona hoy. Si hay `audioUrl`
   /// manda la grabación.
-  audioText String?
+  audioText     String?
   /// [{ id: 'a', text: '...' }, ...]
-  options  Json
+  options       Json
   correctOption String
   explanationEs String?
 
   isActive Boolean @default(true)
 
   /// Estadísticas de calibración: se recalcula `difficulty` con datos reales.
-  timesServed  Int   @default(0)
-  timesCorrect Int   @default(0)
+  timesServed  Int @default(0)
+  timesCorrect Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -603,6 +604,7 @@ model Lesson {
   progress       UserLessonProgress[]
   conversations  Conversation[]
   studyPlanItems StudyPlanItem[]
+  sublevels      Sublevel[]
 
   @@unique([unitId, slug])
   @@index([skill, type])
@@ -670,10 +672,10 @@ model UserUnitProgress {
 
   /// La ruta de aprendizaje desbloquea la unidad 1 (AVAILABLE) y deja
   /// el resto LOCKED.
-  status ProgressStatus @default(LOCKED)
+  status    ProgressStatus @default(LOCKED)
   /// Orden dentro de la ruta personalizada del usuario (ver generación de
   /// la ruta en flujo-onboarding.md).
-  pathOrder Int @default(0)
+  pathOrder Int            @default(0)
 
   startedAt   DateTime?
   completedAt DateTime?
@@ -691,12 +693,12 @@ model UserLessonProgress {
   lessonId String
   lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
-  status ProgressStatus @default(LOCKED)
+  status    ProgressStatus @default(LOCKED)
   /// 0-3 estrellas. Nada de vidas ni corazones: suben el churn.
-  stars     Int   @default(0)
-  bestScore Float @default(0)
-  attempts  Int   @default(0)
-  xpEarned  Int   @default(0)
+  stars     Int            @default(0)
+  bestScore Float          @default(0)
+  attempts  Int            @default(0)
+  xpEarned  Int            @default(0)
 
   /// Prioridad dentro de la unidad; sube si hace match con UserInterest.
   pathOrder Int @default(0)
@@ -753,8 +755,8 @@ model Streak {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  currentStreak Int @default(0)
-  longestStreak Int @default(0)
+  currentStreak    Int @default(0)
+  longestStreak    Int @default(0)
   /// Congeladores de racha: alternativa amable a las vidas de Duolingo.
   freezesAvailable Int @default(2)
   freezesUsed      Int @default(0)
@@ -805,17 +807,17 @@ model Tutor {
 
   /// Qué ilustración se le pinta. Va aparte del slug para poder cambiar el
   /// dibujo de un tutor sin tocar su identidad ni sus conversaciones.
-  avatarKey String @default("default")
+  avatarKey String  @default("default")
   /// Foto real, cuando la haya. Si está, manda sobre la ilustración.
   imageUrl  String?
 
-  personaEs String
+  personaEs    String
   /// Prompt completo del tutor. El de Lucky lleva las reglas base
   /// (niveles de idioma, formato de correcciones, falsos amigos).
   systemPrompt String
 
-  voiceProvider String  @default("elevenlabs")
-  voiceId       String
+  voiceProvider  String  @default("elevenlabs")
+  voiceId        String
   /// Muestra de 5 s que se reproduce en la pantalla de selección [8].
   sampleAudioUrl String?
 
@@ -838,9 +840,9 @@ model Conversation {
   /// userId es opcional porque la entrevista de onboarding ocurre ANTES del
   /// registro (regla de oro): cuelga de la sesión anónima y se hace merge al
   /// crear la cuenta, igual que PlacementTest.
-  id      String @id @default(cuid())
-  userId  String?
-  user    User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String             @id @default(cuid())
+  userId    String?
+  user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessionId String?
   session   OnboardingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 
@@ -863,10 +865,10 @@ model Conversation {
   summary        String?
   summaryUpToSeq Int     @default(0)
 
-  messageCount  Int   @default(0)
-  totalTokensIn Int   @default(0)
-  totalTokensOut Int  @default(0)
-  totalCostUsd  Float @default(0)
+  messageCount   Int   @default(0)
+  totalTokensIn  Int   @default(0)
+  totalTokensOut Int   @default(0)
+  totalCostUsd   Float @default(0)
 
   startedAt     DateTime  @default(now())
   lastMessageAt DateTime?
@@ -890,7 +892,7 @@ model Message {
   seq  Int
   role MessageRole
 
-  content String
+  content    String
   /// Audio del usuario (speaking) o TTS del tutor.
   audioUrl   String?
   /// Transcripción de Whisper cuando el turno vino por voz.
@@ -972,9 +974,9 @@ model NotificationPreference {
 
   /// Hora local del recordatorio, 0-23. Prellenada según el compromiso
   /// del paso [2].
-  reminderHour   Int     @default(19)
-  reminderMinute Int     @default(0)
-  timezone       String  @default("America/Bogota")
+  reminderHour   Int    @default(19)
+  reminderMinute Int    @default(0)
+  timezone       String @default("America/Bogota")
 
   pushEnabled  Boolean @default(true)
   emailEnabled Boolean @default(true)
@@ -1167,4 +1169,124 @@ model SpeakingAssessment {
   @@index([userId, createdAt])
   @@index([sessionId])
   @@map("speaking_assessments")
+}
+
+// =============================================================================
+// 11. LA EXPEDICIÓN DE LUCKY — mundos, niveles y subniveles
+//
+// Es la capa de progresión: lo que el usuario ve como mapa. El contenido sigue
+// viviendo en Lesson/Exercise, que es donde ya está sembrado y lo que sabe
+// reproducir el cliente. Course/Unit quedan como capa de autoría.
+//
+// Separarlas permite que un mismo contenido aparezca en sitios distintos del
+// mapa sin duplicarlo, y que reordenar la expedición no toque los ejercicios.
+// =============================================================================
+
+enum SublevelKind {
+  VOCAB
+  GRAMMAR
+  LISTENING
+  SPEAKING
+  REVIEW
+}
+
+/// Una etapa del viaje en trineo, de La Cabaña a La Aurora Boreal.
+model World {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  order         Int
+  name          String
+  descriptionEs String?
+  cefr          CefrLevel
+  colorHex      String    @default("#6FB7E8")
+  /// Emoji del mundo en el mapa, hasta que haya arte definitivo.
+  emoji         String    @default("🏔")
+  isPublished   Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  levels Level[]
+
+  @@index([order])
+  @@map("worlds")
+}
+
+/// Un nivel del mundo: un tema gramatical o comunicativo. El último de cada
+/// mundo es el jefe.
+model Level {
+  id      String @id @default(cuid())
+  worldId String
+  world   World  @relation(fields: [worldId], references: [id], onDelete: Cascade)
+
+  slug    String
+  order   Int
+  title   String
+  /// El tema en una línea, para la tarjeta del mapa.
+  topicEs String
+  /// El jefe es el examen del mundo: pide ≥80% y abre el mundo siguiente.
+  isBoss  Boolean @default(false)
+
+  isPublished Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sublevels Sublevel[]
+
+  @@unique([worldId, slug])
+  @@index([worldId, order])
+  @@map("levels")
+}
+
+/// La unidad de juego: ~3 minutos. Envuelve una Lesson, que trae los
+/// ejercicios. Sin lección todavía sembrada, el cliente lo enseña como "en
+/// preparación" en vez de abrir un reproductor vacío.
+model Sublevel {
+  id      String @id @default(cuid())
+  levelId String
+  level   Level  @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  order Int
+  kind  SublevelKind
+
+  lessonId String?
+  lesson   Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  progress UserSublevelProgress[]
+
+  @@unique([levelId, order])
+  @@index([lessonId])
+  @@map("sublevels")
+}
+
+/// Lo único que se guarda del avance en el mapa.
+///
+/// El desbloqueo NO se guarda: se calcula en el servidor a partir de estas
+/// filas cada vez que se pide el mapa. Guardarlo obligaría a recalcularlo al
+/// publicar contenido nuevo y se desincronizaría en silencio.
+model UserSublevelProgress {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sublevelId String
+  sublevel   Sublevel @relation(fields: [sublevelId], references: [id], onDelete: Cascade)
+
+  /// 0-3 según la precisión de la mejor pasada.
+  stars     Int   @default(0)
+  bestScore Float @default(0)
+  attempts  Int   @default(0)
+
+  /// Los que se dieron por hechos al aterrizar del test de nivelación no se
+  /// jugaron: cuentan para desbloquear, pero no para presumir de estrellas.
+  viaPlacement Boolean @default(false)
+
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@id([userId, sublevelId])
+  @@index([userId, completedAt])
+  @@map("user_sublevel_progress")
 }

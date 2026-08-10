@@ -499,6 +499,14 @@ export const api = {
       post<LessonResult>(`/lessons/${lessonId}/complete`, { results }, true),
     path: () => request<PathUnit[]>('/users/me/path', undefined, true),
   },
+  /** La expedición de Lucky: el mapa de mundos. */
+  game: {
+    map: () => request<GameMap>('/game/map', undefined, true),
+    open: (sublevelId: string) =>
+      request<SublevelOpen>(`/game/sublevel/${sublevelId}`, undefined, true),
+    complete: (sublevelId: string, score: number) =>
+      post<SublevelResult>(`/game/sublevel/${sublevelId}/complete`, { score }, true),
+  },
   /** La clase del plan, conducida por el tutor. */
   lesson: {
     start: (itemId: string) =>
@@ -549,6 +557,77 @@ export interface LessonResult {
   totalXp: number;
   streakExtended: boolean;
   nextReviewAt: string | null;
+}
+
+
+// -----------------------------------------------------------------------------
+// La expedición
+// -----------------------------------------------------------------------------
+
+export type MapStatus = 'LOCKED' | 'AVAILABLE' | 'COMPLETED';
+export type SublevelKind = 'VOCAB' | 'GRAMMAR' | 'LISTENING' | 'SPEAKING' | 'REVIEW';
+
+export interface MapSublevel {
+  id: string;
+  order: number;
+  kind: SublevelKind;
+  status: MapStatus;
+  stars: number;
+  /** Null = todavía no hay ejercicios sembrados. */
+  lessonId: string | null;
+  title: string | null;
+  estimatedMinutes: number | null;
+}
+
+export interface MapLevel {
+  id: string;
+  order: number;
+  title: string;
+  topicEs: string;
+  isBoss: boolean;
+  status: MapStatus;
+  stars: number;
+  sublevels: MapSublevel[];
+}
+
+export interface MapWorld {
+  id: string;
+  slug: string;
+  order: number;
+  name: string;
+  descriptionEs: string | null;
+  cefr: string;
+  colorHex: string;
+  emoji: string;
+  status: MapStatus;
+  done: number;
+  total: number;
+  levels: MapLevel[];
+}
+
+export interface GameMap {
+  worlds: MapWorld[];
+  /** Dónde seguir. Null si no queda nada abierto con contenido. */
+  next: { worldId: string; levelId: string; sublevelId: string } | null;
+}
+
+export interface SublevelOpen {
+  sublevelId: string;
+  kind: SublevelKind;
+  lessonId: string;
+  levelTitle: string;
+  worldName: string;
+  isBoss: boolean;
+}
+
+export interface SublevelResult {
+  stars: number;
+  score: number;
+  xpEarned: number;
+  firstTime: boolean;
+  totalXp: number;
+  streak: number;
+  streakExtended: boolean;
 }
 
 /** La ruta de aprendizaje: unidades con sus lecciones. */
