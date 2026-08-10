@@ -127,7 +127,13 @@ export default function MapaPage() {
           world={world}
           abierto={abierto}
           onAbrir={(levelId) => setAbierto((p) => (p === levelId ? null : levelId))}
-          onJugar={(sub) => router.push(`/leccion/${sub.lessonId}?sub=${sub.id}`)}
+          onJugar={(sub) =>
+            router.push(
+              sub.lessonType === 'CONVERSATION'
+                ? `/hablar?leccion=${sub.lessonId}`
+                : `/leccion/${sub.lessonId}?sub=${sub.id}`,
+            )
+          }
         />
       ))}
     </main>

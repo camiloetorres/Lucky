@@ -11,7 +11,7 @@ import {
   LessonType,
   type Prisma,
 } from '@prisma/client';
-import { COURSES } from './courses';
+import { COURSES, UNPUBLISHED_COURSES } from './courses';
 import { PLACEMENT_QUESTIONS } from './placement-questions';
 import { PUBLISHED_WORLDS, WORLDS } from './worlds';
 
@@ -339,15 +339,16 @@ async function main() {
   let exerciseCount = 0;
 
   for (const c of COURSES) {
+    const publicado = !UNPUBLISHED_COURSES.has(c.slug);
     const course = await prisma.course.upsert({
       where: { slug: c.slug },
-      update: { title: c.title, descriptionEs: c.descriptionEs, isPublished: true },
+      update: { title: c.title, descriptionEs: c.descriptionEs, isPublished: publicado },
       create: {
         slug: c.slug,
         title: c.title,
         descriptionEs: c.descriptionEs,
         level: c.level,
-        isPublished: true,
+        isPublished: publicado,
       },
     });
 

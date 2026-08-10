@@ -21,6 +21,7 @@
 // =============================================================================
 
 import { CefrLevel, ExerciseType, LessonType, SkillType, type Prisma } from '@prisma/client';
+import { CABANA } from './world-cabana';
 
 export interface ExerciseSeed {
   type: ExerciseType;
@@ -1441,4 +1442,12 @@ function IELTS_UNIT_B2(): UnitSeed {
   };
 }
 
-export const COURSES: CourseSeed[] = [A1, B1, B2];
+/**
+ * Los cursos de la expedición van sin publicar: la ruta de aprendizaje antigua
+ * elige curso por nivel CEFR con findFirst, y un segundo curso A1 publicado la
+ * dejaría escogiendo al azar. El mapa no mira ese campo, así que los sirve
+ * igual.
+ */
+export const UNPUBLISHED_COURSES = new Set(['expedicion-cabana']);
+
+export const COURSES: CourseSeed[] = [A1, B1, B2, CABANA];

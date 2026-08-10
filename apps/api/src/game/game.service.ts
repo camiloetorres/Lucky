@@ -42,7 +42,17 @@ export class GameService {
             include: {
               sublevels: {
                 orderBy: { order: 'asc' },
-                include: { lesson: { select: { id: true, title: true, estimatedMinutes: true } } },
+                include: {
+                  lesson: {
+                    select: {
+                      id: true,
+                      title: true,
+                      type: true,
+                      estimatedMinutes: true,
+                      _count: { select: { exercises: true } },
+                    },
+                  },
+                },
               },
             },
           },
@@ -62,7 +72,11 @@ export class GameService {
           id: s.id,
           order: s.order,
           kind: s.kind,
-          hasContent: s.lessonId !== null,
+          // Una lección de conversación no tiene ejercicios a propósito: la
+          // da el tutor. Una normal sin ejercicios sí está sin sembrar.
+          hasContent:
+            s.lessonId !== null &&
+            (s.lesson?.type === 'CONVERSATION' || (s.lesson?._count.exercises ?? 0) > 0),
         })),
       })),
     }));
@@ -110,6 +124,7 @@ export class GameService {
                   // El cliente abre el reproductor con esto. Null = todavía
                   // no hay contenido y se enseña como "en preparación".
                   lessonId: s.lessonId,
+                  lessonType: s.lesson?.type ?? null,
                   title: s.lesson?.title ?? null,
                   estimatedMinutes: s.lesson?.estimatedMinutes ?? null,
                 };

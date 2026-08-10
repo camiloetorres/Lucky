@@ -575,6 +575,8 @@ export interface MapSublevel {
   stars: number;
   /** Null = todavía no hay ejercicios sembrados. */
   lessonId: string | null;
+  /** CONVERSATION abre el tutor en vez del reproductor. */
+  lessonType: string | null;
   title: string | null;
   estimatedMinutes: number | null;
 }

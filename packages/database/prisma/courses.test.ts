@@ -30,8 +30,8 @@ function content(exercise: ExerciseSeed): Record<string, unknown> {
 }
 
 describe('estructura del catálogo', () => {
-  it('hay contenido en los tres niveles', () => {
-    expect(COURSES.map((c) => c.level)).toEqual(['A1', 'B1', 'B2']);
+  it('hay contenido en los tres niveles CEFR', () => {
+    expect(new Set(COURSES.map((c) => c.level))).toEqual(new Set(['A1', 'B1', 'B2']));
   });
 
   it('no hay slugs de curso repetidos', () => {
